@@ -135,7 +135,6 @@ details.grp[open]>summary::after{content:"–"}
   <nav class="tabs" role="tablist" aria-label="Panel sections">
     <button type="button" role="tab" id="tb-map" aria-selected="true" aria-controls="tab-map">Map</button>
     <button type="button" role="tab" id="tb-stories" aria-selected="false" aria-controls="tab-stories">Stories</button>
-    <button type="button" role="tab" id="tb-about" aria-selected="false" aria-controls="tab-about">About</button>
   </nav>
 
   <div id="tab-map" role="tabpanel" aria-labelledby="tb-map" style="display:flex;flex-direction:column;gap:14px">
@@ -164,9 +163,6 @@ details.grp[open]>summary::after{content:"–"}
     <div id="stories"></div>
   </div>
 
-  <div id="tab-about" role="tabpanel" aria-labelledby="tb-about" hidden style="flex-direction:column;gap:4px">
-    <div class="about" id="about"></div>
-  </div>
 </aside>
 <div id="mapwrap"><div id="map" role="region" aria-label="Map of Ocean Hour Farm, Newport Neck"></div><div class="maptools"><button id="tgl" type="button" aria-controls="side" aria-expanded="true">Hide panel</button></div></div>
 </div>
@@ -182,7 +178,7 @@ const fmt0=v=>Math.round(v).toLocaleString();
 const m2ft=m=>fmt(m*3.28084);
 const map=L.map('map',{preferCanvas:true,zoomSnap:0.25,maxZoom:20.5,minZoom:13});window._ohfMap=map;
 const canvas=L.canvas({padding:0.5,tolerance:6});
-map.attributionControl.setPrefix(false).addAttribution('Imagery: RIGIS · Lidar, watersheds: USGS · Wetlands: RIDEM, USFWS · Soils: NRCS · Flood zones: FEMA · Farm units: Ocean Hour Farm · Sources in About');
+map.attributionControl.setPrefix(false).addAttribution('Imagery: RIGIS · Lidar, watersheds: USGS · Wetlands: RIDEM, USFWS · Soils: NRCS · Flood zones: FEMA · Farm units: Ocean Hour Farm · Leaflet');
 [['pOv',150],['pTile',160],['pDet',170],['pHist',200],['pRaster',300]].forEach(([n,z])=>{const pn=map.createPane(n);pn.style.zIndex=z;pn.style.pointerEvents='none';});
 let OP=0.5;
 const app=document.querySelector('.app'), tgl=document.getElementById('tgl');
@@ -195,7 +191,7 @@ function clampZoom(){const z=map.getBoundsZoom(CTX,true);map.setMinZoom(Math.max
 clampZoom();map.setMaxBounds(CTX.pad(0.02));map.on('resize',clampZoom);
 
 /* ---------- tabs ---------- */
-const TABS=['map','stories','about'];
+const TABS=['map','stories'];
 function setTab(t){TABS.forEach(k=>{const b=document.getElementById('tb-'+k),p=document.getElementById('tab-'+k);const on=k===t;b.setAttribute('aria-selected',on);p.hidden=!on;p.style.display=on?'flex':'none';});}
 TABS.forEach(k=>document.getElementById('tb-'+k).addEventListener('click',()=>setTab(k)));
 
@@ -475,26 +471,7 @@ function storyOff(){if(!active)return;const {btn,leg,added,hidden,prevHist}=acti
 document.addEventListener('click',e=>{const a=e.target.closest('[data-story]');if(!a)return;e.preventDefault();setTab('stories');setPanel(true);
   const el=document.getElementById('story-'+(PT_FOR[a.dataset.story]||a.dataset.story));if(el)el.scrollIntoView({block:'start'});});
 
-/* ---------- about ---------- */
-document.getElementById('about').innerHTML=`
-<h2>How the layers were made</h2>
-<p><b>Farm boundary and land units.</b> Traced from the layers of Ocean Hour Farm’s public interactive farm map and fitted to RIGIS July 2022 imagery by matching ${'256'} image features (median error under 1 m, 90th percentile about 2 m). The drawn boundary encloses about ${fmt(S.farm_ac)} acres against the farm’s stated 43, and the Aquidneck Land Trust easement falls ${fmt(S.ease_farm_ac/S.ease_ac*100)}% inside it. The land-unit names and descriptions are the farm’s, paraphrased.</p>
-<p><b>Land cover.</b> Heights come from USGS 3DEP point clouds flown leaf-off in spring 2022, gridded at 1 m against the 3DEP 1 m ground model, with building footprints (RIGIS 2022) and flat roofs removed. Trees are 4 m and up, shrubs 0.5–4 m. Low ground counts as vegetated where the April 2020 or April 2011 infrared photo shows it green (NDVI 0.15 or more); evergreen trees are crowns green in both Aprils, before broadleaf trees leaf out. Ground is “wet” on RIDEM or NWI wetlands, on hydric soils, or more than 0.5 m down in a lidar hollow. It is a remote-sensing map; nothing has been checked in the field.</p>
-<p><b>Water.</b> Flow is routed over the 1 m lidar ground from the coast inland (priority-flood), across a domain that takes in all of Fort Adams so every cell reaches the sea. Hollows are ground lying at least 15 cm below the level at which it would spill. Flow paths begin where a quarter hectare drains to one spot. Receiving waters are named by where each route meets the shore. None of this sees pipes, culverts or storm drains.</p>
-<p><b>Historic photos.</b> RI Statewide Planning aerial photography of 1939, 1951–52, 1962, 1972 and 1981, and RIDOT 1997, as served by RIGIS (URI EDC). Blank film borders between frames are filled flat grey, and where a year has no coverage (the south end of the main field and everything below it in 1972) the modern base map shows through.</p>
-<p><b>Left out on purpose.</b> This public build carries no owner names, no cultural-resource or burial locations, and no field records.</p>
-<div class="flag">Land cover, wet ground, hollows and drainage are remote-sensing interpretations, not field results. The farm boundary is traced from the farm’s own map, not surveyed.</div>
-<h2>Cite this map</h2>
-<div class="cite">Pocasset Pokanoket Land Trust, AGIKS. 2026. <i>Ocean Hour Farm: pasture, water, ledge and history</i> [interactive map]. Version of November 2026.</div>
-<h2>Data sources</h2>
-<ul class="src">
-<li>Imagery: RIGIS orthophotography, March 2026 (leaf-off) and July 2022 (leaf-on); April 2020 and April 2011 four-band; RI Statewide Planning / RIGIS aerials 1939–1997.</li>
-<li>Lidar: USGS 3DEP point cloud RI_Statewide_1_D22 (2022); USGS 3DEP 1 m elevation model.</li>
-<li>Farm boundary and land units: Ocean Hour Farm interactive farm map (oceanhourfarm.org/the-farm, 2024).</li>
-<li>Water and land: RIGIS ponds, RIDEM wetlands, USFWS National Wetlands Inventory (2014), NRCS SSURGO soils, RIGIS bedrock and glacial geology, USGS Watershed Boundary Dataset, FEMA flood hazard areas (2022), RI Statewide Planning roads exposed to sea-level rise (2100), RIDEM Natural Heritage Areas (January 2026), RIGIS conservation lands (2026), RIDEM tax parcels, RIGIS historic districts and stone walls, E-911 road centerlines (2026), building footprints (2022).</li>
-<li>Leaflet 1.9.4, BSD-2-Clause.</li></ul>`;
-
-/* ---------- start: ?tab= / ?story= on GitHub Pages, #story-<id> / #place-<id> / #about where only a hash passes ---------- */
+/* ---------- start: ?tab= / ?story= on GitHub Pages, #story-<id> / #place-<id> where only a hash passes ---------- */
 let booting=true; function openStory(s){setTab('stories');if(!(booting&&Q.get('panel')==='0'))setPanel(true);const el=document.getElementById('story-'+s.id);
   if(!(active&&active.s===s))storyOn(s,el.querySelector('.sbtn'),el.querySelector('.sleg'));
   setTimeout(()=>el.scrollIntoView({block:'start'}),150);}

@@ -55,10 +55,10 @@ About 12 MB in total. Everything loads by relative path except Leaflet 1.9.4, wh
 | `hist` | `1939`, `1951`, `1962`, `1972`, `1981`, `1997`, `cir2020`, `cir2011`, `lidar`, `none` | Imagery shown over the farm |
 | `layers` | Comma list of layer keys | Only these layers start on |
 | `story` | Story key | Opens the story, turns on its layers and zooms to it |
-| `tab` | `map`, `stories`, `about` | Which panel tab is open |
+| `tab` | `map`, `stories` | Which panel tab is open |
 | `panel` | `0` closed, `1` open | Side panel state |
 
-Where a host passes only the part of a link after `#` (the claude.ai artifact viewer, for one), `#story-<key>`, `#place-<key>` and `#about` do the same jobs.
+Where a host passes only the part of a link after `#` (the claude.ai artifact viewer, for one), `#story-<key>` and `#place-<key>` do the same jobs.
 
 Layer keys:
 
