@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive map of Ocean Hour Farm on Newport Neck, Newport, Rhode Island: land cover from lidar and infrared imagery, water and drainage to Brenton Cove, ledge and soils, flooding at Harrison Avenue, and the farm's history from Aquidneck to the Swiss Village. Produced by PPLT AGIKS, Pocasset Pokanoket Land Trust.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-80 0 560 560'%3E%3Cpath d='M24 30H376L200 280Z' fill='%2316283A'/%3E%3Cpath d='M24 530H376L200 280Z' fill='%232A5443'/%3E%3Ccircle cx='200' cy='280' r='44' fill='%23fff'/%3E%3Ccircle cx='200' cy='280' r='30' fill='%23A9572A'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ocean Hour Farm">
+<meta property="og:description" content="Interactive map of Ocean Hour Farm, Newport RI: land cover, water, ledge, flooding and history. Produced by PPLT AGIKS, Pocasset Pokanoket Land Trust.">
+<meta property="og:site_name" content="PPLT AGIKS">
+<title>Ocean Hour Farm · PPLT AGIKS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/leaflet.css">
+<style>
+/* Field-notebook layout shared with the other PPLT AGIKS maps: panel left, map right; legends sit beside the toggles they explain, stories carry their own sources. */
+:root{
+  --paper:#f2f4f0; --panel:#ffffff; --ink:#1c2620; --muted:#5a6a61; --rule:#d5dbd3; --accent:#2c6a4c; --accent-ink:#ffffff; --mapbg:#dfe4dc; --warn:#8a5a00; --water:#2b6f99;
+  --f-display:"Newsreader",Georgia,"Times New Roman",serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--paper:#121815;--panel:#18201c;--ink:#e2e9e4;--muted:#9aaba1;--rule:#2d3a33;--accent:#7cc09b;--accent-ink:#0e1712;--mapbg:#1d2521;--warn:#e0b25c;--water:#7fb6dc;color-scheme:dark}
+}
+:root[data-theme="dark"]{--paper:#121815;--panel:#18201c;--ink:#e2e9e4;--muted:#9aaba1;--rule:#2d3a33;--accent:#7cc09b;--accent-ink:#0e1712;--mapbg:#1d2521;--warn:#e0b25c;--water:#7fb6dc;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:14px/1.45 var(--f-body)}
+.app{display:grid;grid-template-columns:400px 1fr;height:100%;position:relative}
+aside{background:var(--panel);border-right:1px solid var(--rule);overflow-y:auto;padding:16px 18px 28px;display:flex;flex-direction:column;gap:14px}
+h1{font:600 22px/1.15 var(--f-display);margin:0;text-wrap:balance}
+h2{font:600 15px/1.2 var(--f-display);margin:0 0 6px;letter-spacing:.01em;text-wrap:balance}
+h3{font:600 14px/1.25 var(--f-display);margin:0;text-wrap:balance}
+.sub{color:var(--muted);font-size:12.5px;margin-top:4px}
+.kicker{display:flex;align-items:center;gap:7px;font:600 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.kicker svg{width:13px;height:18px;flex:none}
+section{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:12px}
+label{cursor:pointer}
+select,input[type=range]{width:100%}
+select{font:inherit;padding:6px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink)}
+select:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ctl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.tabs button,.story button{font:500 12.5px var(--f-body);padding:5px 9px;border-radius:999px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"],.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--rule);padding-bottom:10px}
+.tabs button{font-weight:600;padding:6px 12px}
+details.grp{border-top:1px solid var(--rule);padding-top:10px}
+details.grp>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary h2{margin:0}
+details.grp>summary::after{content:"+";font:600 15px var(--f-body);color:var(--muted)}
+details.grp[open]>summary::after{content:"–"}
+.gdesc{font-size:12.5px;color:var(--muted);margin:6px 0 8px;max-width:65ch}
+.lay{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+.lay>label{display:flex;gap:8px;align-items:flex-start;font-weight:600}
+.lay>label input{margin-top:3px}
+.legend{display:grid;grid-template-columns:14px 1fr;gap:3px 8px;margin:2px 0 4px 24px;font-size:12.5px;color:var(--muted)}
+.legend .num{float:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.sw{width:14px;height:12px;border-radius:2px;margin-top:3px;border:1px solid rgba(0,0,0,.15)}
+.dot{width:10px;height:10px;border-radius:50%;margin:4px 2px 0;border:1.5px solid #222}
+.line{height:0;border-top:3px solid;margin-top:8px;width:14px}
+.ramp{grid-column:1/-1;height:10px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+.rampl{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11.5px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) fit-content(48%);gap:3px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.stats .v{text-align:right;font-weight:600}
+.stats .w{grid-column:1/-1;color:var(--muted);font-size:12.5px}
+.stats .h{grid-column:1/-1;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;margin-top:6px;font-weight:600;text-align:left}
+.note{font-size:12.5px;color:var(--muted)}
+.note p{margin:0 0 8px;max-width:65ch}
+.flag{border-left:3px solid var(--warn);padding:6px 10px;background:color-mix(in srgb,var(--warn) 9%,transparent);font-size:12.5px;border-radius:0 6px 6px 0}
+.chip{display:inline-block;font:600 11px var(--f-body);padding:1px 7px;border-radius:999px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
+.chip.ind{border-color:#8a5a00;color:#8a5a00}
+.chip.us{border-color:#2b6f99;color:#2b6f99}
+.chip.geo{border-color:#6b5b2b;color:#6b5b2b}
+.chip.eco{border-color:#2c6a4c;color:#2c6a4c}
+:root[data-theme="dark"] .chip.ind,:root[data-theme="dark"] .chip.geo{color:#e0b25c;border-color:#e0b25c}
+:root[data-theme="dark"] .chip.us{color:#7fb6dc;border-color:#7fb6dc}
+:root[data-theme="dark"] .chip.eco{color:#7cc09b;border-color:#7cc09b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chip.ind,:root:not([data-theme="light"]) .chip.geo{color:#e0b25c;border-color:#e0b25c}:root:not([data-theme="light"]) .chip.us{color:#7fb6dc;border-color:#7fb6dc}:root:not([data-theme="light"]) .chip.eco{color:#7cc09b;border-color:#7cc09b}}
+.story{border-top:1px solid var(--rule);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.story .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.story p{margin:0;max-width:65ch;font-size:13.5px}
+.story ul.src,.about ul.src{margin:2px 0 0 18px;padding:0;font-size:12px;color:var(--muted)}
+.story ul.src a,.about ul.src a{color:var(--muted)}
+.story button{align-self:flex-start}
+.about{display:flex;flex-direction:column;gap:10px}
+.about h2{margin-top:6px}
+.about p{margin:0;max-width:65ch;font-size:13px}
+.about ul{margin:0 0 0 18px;padding:0;font-size:12.5px;display:flex;flex-direction:column;gap:3px}
+.cite{font-size:12.5px;border-left:3px solid var(--rule);padding:4px 10px;color:var(--ink)}
+#map{height:100%;background:var(--mapbg)}
+#mapwrap{position:relative;height:100%;min-width:0}
+.maptools{position:absolute;top:10px;left:52px;z-index:1200;display:flex;gap:6px}
+.maptools button{font:600 12.5px var(--f-body);padding:6px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.3);background:#fff;color:#1c2620;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.app.collapsed{grid-template-columns:1fr}
+.app.collapsed aside{display:none}
+.leaflet-container{font:13px var(--f-body);background:var(--mapbg)}
+.leaflet-popup-content{margin:10px 12px;min-width:240px;max-width:330px}
+.pp h3{font:600 14px var(--f-display);margin:0 0 4px;color:#1c2620}
+.pp p{margin:0 0 6px;font-size:12.5px;color:#1c2620}
+.pp table{border-collapse:collapse;font-size:12px;color:#1c2620}
+.pp td{padding:1px 6px 1px 0;vertical-align:top}
+.pp td:first-child{color:#5a6a61;white-space:nowrap;padding-right:10px}
+.plabel{font:600 11px var(--f-body);color:#1c2620;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+.wlabel{font:italic 600 11.5px var(--f-body);color:#0d3a5c;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+.rlabel{font:italic 500 11px var(--f-body);color:#2b2b2b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+.hlabel{font:600 10.5px var(--f-body);color:#5b2a00;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+.flabel{font:600 12px var(--f-display);color:#6b2f12;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff;white-space:nowrap}
+.credit{font-size:12.5px;color:var(--muted);margin-top:6px;letter-spacing:.01em}
+.credit b{color:var(--ink);font-weight:650}
+.sbtn[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.sleg{margin:8px 0 2px}
+@media (max-width:820px){
+  .app,.app.collapsed{grid-template-columns:1fr}
+  aside{position:absolute;z-index:1100;top:0;left:0;bottom:0;width:min(400px,90vw);box-shadow:4px 0 18px rgba(0,0,0,.25)}
+  #mapwrap{grid-column:1}
+  .app:not(.collapsed) .maptools{position:fixed;left:auto;right:8px;top:8px}
+  aside header{padding-right:96px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="side">
+  <header>
+    <div class="kicker"><svg viewBox="0 0 400 560" aria-hidden="true"><path d="M24 30H376L200 280Z" fill="#16283A"/><path d="M24 530H376L200 280Z" fill="#2A5443"/><circle cx="200" cy="280" r="44" fill="#fff"/><circle cx="200" cy="280" r="30" fill="#A9572A"/></svg><span>Farm map · November 2026</span></div>
+    <h1>Ocean Hour Farm: pasture, water, ledge and history</h1>
+    <div class="sub">The farm’s two fields on Newport Neck, Newport, Rhode Island, between Brenton Cove and Rhode Island Sound. Leaf-off base map (RIGIS March 2026), July 2022 leaf-on, 1939–1997 aerials, April 2020 and 2011 infrared and USGS 3DEP lidar (leaf-off, 2022).</div>
+    <div class="credit">Produced by <b>PPLT AGIKS</b>, Pocasset Pokanoket Land Trust</div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Panel sections">
+    <button type="button" role="tab" id="tb-map" aria-selected="true" aria-controls="tab-map">Map</button>
+    <button type="button" role="tab" id="tb-stories" aria-selected="false" aria-controls="tab-stories">Stories</button>
+    <button type="button" role="tab" id="tb-about" aria-selected="false" aria-controls="tab-about">About</button>
+  </nav>
+
+  <div id="tab-map" role="tabpanel" aria-labelledby="tb-map" style="display:flex;flex-direction:column;gap:14px">
+    <section aria-labelledby="h-place">
+      <h2 id="h-place">Place</h2>
+      <select id="place" aria-label="Zoom to a place"></select>
+      <div class="note" id="placenote"></div>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section aria-labelledby="h-base">
+      <h2 id="h-base">Imagery</h2>
+      <div class="ctl" id="lbl-basemap">Base map</div>
+      <div class="seg" role="group" aria-labelledby="lbl-basemap" id="basemap"></div>
+      <div class="ctl" id="lbl-hist">Over the farm</div>
+      <div class="seg" role="group" aria-labelledby="lbl-hist" id="hist"></div>
+      <label for="op" class="note">Fill opacity for mapped areas</label>
+      <input type="range" id="op" min="0" max="100" value="50">
+    </section>
+
+    <div id="groups"></div>
+  </div>
+
+  <div id="tab-stories" role="tabpanel" aria-labelledby="tb-stories" hidden style="flex-direction:column;gap:4px">
+    <div class="note"><p>Each story ties a piece of this ground to its people and its water. <b>Show on map</b> zooms there and turns on the layers it uses; press it again to turn them off. Sources are listed under each story.</p></div>
+    <div id="stories"></div>
+  </div>
+
+  <div id="tab-about" role="tabpanel" aria-labelledby="tb-about" hidden style="flex-direction:column;gap:4px">
+    <div class="about" id="about"></div>
+  </div>
+</aside>
+<div id="mapwrap"><div id="map" role="region" aria-label="Map of Ocean Hour Farm, Newport Neck"></div><div class="maptools"><button id="tgl" type="button" aria-controls="side" aria-expanded="true">Hide panel</button></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+(function(){
+const D=window.OHF, S=D.summary, HY=S.hydro, LCA=S.lc;
+const Q=new URLSearchParams(location.search);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt=v=>(Math.round(v*10)/10).toLocaleString();
+const fmt0=v=>Math.round(v).toLocaleString();
+const m2ft=m=>fmt(m*3.28084);
+const map=L.map('map',{preferCanvas:true,zoomSnap:0.25,maxZoom:20.5,minZoom:13});window._ohfMap=map;
+const canvas=L.canvas({padding:0.5,tolerance:6});
+map.attributionControl.setPrefix(false).addAttribution('Imagery: RIGIS · Lidar, watersheds: USGS · Wetlands: RIDEM, USFWS · Soils: NRCS · Flood zones: FEMA · Farm units: Ocean Hour Farm · Sources in About');
+[['pOv',150],['pTile',160],['pDet',170],['pHist',200],['pRaster',300]].forEach(([n,z])=>{const pn=map.createPane(n);pn.style.zIndex=z;pn.style.pointerEvents='none';});
+let OP=0.5;
+const app=document.querySelector('.app'), tgl=document.getElementById('tgl');
+function setPanel(open){app.classList.toggle('collapsed',!open);tgl.setAttribute('aria-expanded',String(open));tgl.textContent=open?'Hide panel':'Layers & info';setTimeout(()=>map.invalidateSize(),50);}
+tgl.addEventListener('click',()=>setPanel(app.classList.contains('collapsed')));
+setPanel(Q.get('panel')==='1'?true:(Q.get('panel')==='0'?false:!window.matchMedia('(max-width:820px)').matches));
+
+const CTX=L.latLngBounds(D.img.base.overview.leafoff.b);
+function clampZoom(){const z=map.getBoundsZoom(CTX,true);map.setMinZoom(Math.max(13,Math.ceil(z*4)/4));}
+clampZoom();map.setMaxBounds(CTX.pad(0.02));map.on('resize',clampZoom);
+
+/* ---------- tabs ---------- */
+const TABS=['map','stories','about'];
+function setTab(t){TABS.forEach(k=>{const b=document.getElementById('tb-'+k),p=document.getElementById('tab-'+k);const on=k===t;b.setAttribute('aria-selected',on);p.hidden=!on;p.style.display=on?'flex':'none';});}
+TABS.forEach(k=>document.getElementById('tb-'+k).addEventListener('click',()=>setTab(k)));
+
+/* ---------- base imagery (lazy) ---------- */
+const B=D.img.base; const cache={};
+function ovl(key,e,pane){if(!cache[key])cache[key]=L.imageOverlay(e.f,e.b,{interactive:false,pane});return cache[key];}
+let curBase=['leafoff','leafon','none'].includes(Q.get('base'))?Q.get('base'):'leafoff';
+function refreshBase(){
+  const want=new Set(), z=map.getZoom(), vb=map.getBounds().pad(0.25);
+  if(curBase!=='none'){
+    want.add('ov_'+curBase);
+    if(z>=14.5)(B.tiles[curBase]||[]).forEach((t,i)=>{if(vb.intersects(L.latLngBounds(t.b)))want.add('t_'+curBase+'_'+i);});
+    if(z>=17&&curBase==='leafoff')B.detail.forEach((t,i)=>{if(vb.intersects(L.latLngBounds(t.b)))want.add('d_'+i);});
+  }
+  for(const k in cache){if(!want.has(k)&&map.hasLayer(cache[k]))map.removeLayer(cache[k]);}
+  want.forEach(k=>{let lay;
+    if(k.startsWith('ov_'))lay=ovl(k,B.overview[curBase],'pOv');
+    else if(k.startsWith('t_'))lay=ovl(k,B.tiles[curBase][+k.split('_')[2]],'pTile');
+    else lay=ovl(k,B.detail[+k.split('_')[1]],'pDet');
+    if(!map.hasLayer(lay))lay.addTo(map);});
+}
+map.on('moveend zoomend',refreshBase);
+const BASEMAPS=[['leafoff','Leaf-off · Mar 2026'],['leafon','Leaf-on · Jul 2022'],['none','None']];
+const bmEl=document.getElementById('basemap');
+BASEMAPS.forEach(([k,lab])=>{const b=document.createElement('button');b.type='button';b.textContent=lab;b.setAttribute('aria-pressed',k===curBase);
+  b.addEventListener('click',()=>{curBase=k;[...bmEl.children].forEach((x,i)=>x.setAttribute('aria-pressed',BASEMAPS[i][0]===k));refreshBase();});bmEl.appendChild(b);});
+
+/* ---------- historic photos, infrared and lidar relief over the farm ---------- */
+const HIST=[['1939','1939'],['1951','1951–52'],['1962','1962'],['1972','1972'],['1981','1981'],['1997','1997'],['cir2020','Infrared · Apr 2020'],['cir2011','Infrared · Apr 2011'],['lidar','Lidar relief'],['none','None']];
+const histGroups={};
+HIST.forEach(([k])=>{if(k==='none')return;histGroups[k]=L.layerGroup();
+  const e=k==='lidar'?D.lidar.relief:(k.startsWith('cir')?D.lidar[k]:D.img.hist[k]);
+  L.imageOverlay(e.f,e.b,{interactive:false,pane:'pHist'}).addTo(histGroups[k]);});
+let curHist=HIST.map(h=>h[0]).includes(Q.get('hist'))?Q.get('hist'):'none';
+const hEl=document.getElementById('hist');
+function setHist(k){curHist=k;for(const g in histGroups)map.removeLayer(histGroups[g]);if(histGroups[k])histGroups[k].addTo(map);
+  [...hEl.children].forEach((b,i)=>b.setAttribute('aria-pressed',HIST[i][0]===k));}
+HIST.forEach(([k,lab])=>{const b=document.createElement('button');b.type='button';b.textContent=lab;b.setAttribute('aria-pressed',k===curHist);
+  b.addEventListener('click',()=>{setHist(k);if(k!=='none'&&typeof checks!=='undefined'&&checks.lc&&checks.lc.checked){checks.lc.checked=false;rem('lc');}});hEl.appendChild(b);});
+
+/* ---------- lookups ---------- */
+const LCN={1:'Open water',2:'Buildings',3:'Paved, gravel or bare rock',4:'Pasture, meadow and lawn',5:'Wet meadow and marsh',6:'Shrub and thicket',7:'Shrub swamp',8:'Evergreen trees',9:'Deciduous trees, dry ground',10:'Deciduous trees, wet ground'};
+const LCC=D.lc_palette;
+const LCORD=[4,5,6,7,9,10,8,3,2,1];
+const DRAIN={'VPD':['#1f5f8b','Very poorly drained'],'PD':['#77b8d9','Poorly drained'],'SPD':['#b9dcc7','Somewhat poorly drained'],'MWD':['#e9e3a6','Moderately well drained'],'WD':['#e7b56f','Well drained'],'ED':['#d98a3d','Excessively drained'],'SUBAQUIC':['#a9c7df','Subaqueous / water'],'VARIABLE':['#d0d0d0','Variable (fill, urban land)']};
+const BEDROCK={'Price Neck Formation':['#b9a3c9','Price Neck Formation, Newport Group (Late Proterozoic?)'],'Fort Adams Formation':['#c7b07a','Fort Adams Formation, Newport Group (Late Proterozoic?)'],'Newport Neck Formation':['#9cc3a4','Newport Neck Formation, Newport Group (Late Proterozoic?)'],'porphyritic granite':['#f2a7a7','Porphyritic granite (Late Proterozoic)'],'Rhode Island formation':['#d9c9a3','Rhode Island Formation (Pennsylvanian)'],'East Passage Formation':['#a8c5dd','East Passage Formation (Cambro-Ordovician)']};
+const UNITC={pasture:'#e8d98a',ledge:'#c9b38f',fedge:'#8fb36a',woods:'#3f7f52',wetland:'#5fa8b8',buffer:'#b6d7a8',alley:'#d8e36a',forest:'#6f9f3f',bio:'#f1b851',meadow:'#d17da7',land:'#b39ddb',wind:'#556b2f',water:'#2b6f99',hen:'#8b452a',bldg:'#8b452a'};
+const UNITT={pasture:'Rotationally grazed perennial pasture, the farm’s largest unit: cattle, sheep, pigs and poultry, with guardian llamas.',ledge:'Pasture on shallow soil over ledge, grazed, with forage and pollinator plants added.',fedge:'Windbreak trees and browse hedges set through the pasture.',woods:'Native woods on the rocky outcrops, left largely unmanaged; the farm’s high ground.',wetland:'Seasonal ponds and marshes, including the largest pond, that catch and filter runoff.',buffer:'A once-saturated pasture planted to native perennials from 2022, with woodchip lines along the contour to slow runoff.',alley:'Rows of chestnut trees with vegetable crops between them.',forest:'A layered edible forest of fruit trees and perennial food plants.',bio:'Small, intensively worked market-garden beds.',meadow:'A perennial meadow of local grasses and flowers.',land:'Landscaped grounds around the buildings.',wind:'Windbreak plantings.',water:'Ponds.',hen:'Poultry house.',bldg:'Buildings.'};
+const RWC={1:'#2b6f99',2:'#c98a2a',3:'#a64d79',4:'#3c8c5a'};
+
+/* ---------- popups ---------- */
+function tbl(rows){return '<table>'+rows.filter(r=>r&&r[1]!==''&&r[1]!=null).map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')+'</table>';}
+function pp(title,lead,rows,foot){return `<div class="pp"><h3>${title}</h3>${lead?`<p>${lead}</p>`:''}${rows?tbl(rows):''}${foot?`<p style="margin-top:6px">${foot}</p>`:''}</div>`;}
+
+/* ---------- layer builders ---------- */
+const LAY={};
+const fillKeys=new Set();
+function poly(fc,styleFn,popFn,opts={}){return L.geoJSON(fc,{renderer:canvas,filter:opts.filter,
+  style:f=>Object.assign({weight:0.6,color:'rgba(0,0,0,.35)',fillOpacity:OP},styleFn(f.properties,f)),
+  onEachFeature:(f,l)=>{if(popFn)l.bindPopup(()=>popFn(f.properties,l));}});}
+const img=(e,op)=>L.imageOverlay(e.f,e.b,{pane:'pRaster',opacity:op,interactive:false});
+const lcRows=o=>LCORD.filter(k=>o[LCN[k]]>=0.05).map(k=>[LCN[k],fmt(o[LCN[k]])+' ac']);
+
+LAY.farm=L.geoJSON(D.farm,{renderer:canvas,style:{color:'#a9572a',weight:3,fillColor:'#a9572a',fillOpacity:Math.min(OP,0.1)},
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(()=>pp(esc(o.name),o.unit==='main'?'The pastures, pond and Swiss Village south of Harrison Avenue.':'The field north of Harrison Avenue, once part of Hammersmith Farm and later the SVF Foundation’s laboratory site.',
+   [['Area as drawn on the farm’s map',fmt(o.acres)+' ac']].concat(lcRows(o.lc)).concat([['Wet ground (wetlands, hydric soils, hollows)',fmt(o.wet_ac)+' ac'],['Tallest trees (lidar)',fmt(o.hmax)+' m'],['Water drains to',o.unit==='main'?'Brenton Cove':'Rhode Island Sound']]),
+   'Boundary traced from Ocean Hour Farm’s public farm map and fitted to RIGIS imagery (±2 m). It is not a survey.'));}});
+fillKeys.add('farm');
+LAY.ease=poly(D.ease,o=>({fillColor:'#7fb069',color:'#2f6b2a',weight:2.2,dashArray:'7 4',fillOpacity:Math.min(OP,0.35)}),o=>pp('Conservation easement, Aquidneck Land Trust','Granted by the SVF Foundation in 2021 with its sale of 152 Harrison Avenue. It keeps the Harrison Avenue fields, the pond and the drive open.',[['Area (RIGIS 2026 outline)',fmt(o.acres)+' ac'],['Inside the farm boundary',fmt(o.farm_ac)+' ac'],['Year',esc(o.year)],['Public access','No']],'RIDEM / RIGIS local conservation lands, 2026. The announcement gave about 24 acres.'));fillKeys.add('ease');
+LAY.units=poly(D.units,o=>({fillColor:UNITC[o.k]||'#ccc',color:'rgba(0,0,0,.4)',weight:0.6,fillOpacity:Math.min(0.85,OP+0.25)}),o=>pp(esc(o.name),UNITT[o.k]||'',[['Area as drawn',fmt(o.acres)+' ac']],'From Ocean Hour Farm’s interactive farm map (2024), traced and fitted by PPLT AGIKS; descriptions paraphrased.'));fillKeys.add('units');
+LAY.parcels=L.geoJSON(D.parcels,{renderer:canvas,style:{color:'#f6d36b',weight:1.4,opacity:0.95},onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(pp('Tax parcel '+esc(o.pl),'',[['Area (state layer)',fmt(o.ac)+' ac']],'RIDEM statewide tax parcels. The lines are older than the farm’s present boundary and do not match it.'));}});
+LAY.cons=poly(D.cons,o=>({fillColor:o.kind==='Conservation easement'?'#9ccc65':'#5d9b45',color:'#3d6b2f',weight:1.2,dashArray:'4 3'}),o=>pp(esc(o.name),esc(o.kind)+(o.holder?', '+esc(o.holder):'')+'.',[['Area',fmt(o.acres)+' ac'],['Protected',esc(o.year)],['Public access',esc(o.access)]],'RIDEM / RIGIS conservation lands, 2026.'));fillKeys.add('cons');
+
+LAY.lc=img(D.lidar.landcover,0.76);
+LAY.chm=img(D.lidar.chm,0.85);
+
+LAY.rw=poly(D.rw,o=>({fillColor:RWC[o.rw],color:RWC[o.rw],weight:1.2,fillOpacity:Math.min(OP,0.4)}),o=>pp('Drains to '+esc(o.name),'Every cell in this area sends its surface water to the same stretch of coast, following the lidar ground.',null,'Surface routing only: lidar cannot see pipes, culverts or storm drains.'));fillKeys.add('rw');
+LAY.flow=L.geoJSON(D.flow,{renderer:canvas,style:f=>{const a=f.properties.ha;return {color:'#1f6fb2',weight:a<1?1:(a<4?1.8:(a<15?2.6:3.6)),opacity:0.85};},
+  onEachFeature:(f,l)=>{l.bindPopup(pp('Lidar flow path','Where surface water would gather and run on the 2022 lidar ground.',[['Ground draining past this point',fmt(f.properties.ha)+' ha ('+fmt0(f.properties.ha*2.471)+' ac)']],'Paths start where a quarter hectare drains to one spot. They break where water pools in a hollow.'));}});
+LAY.hollows=poly(D.hollows,o=>({fillColor:'#4fb3d9',color:'#1f6f99',weight:0.8,fillOpacity:Math.min(0.75,OP+0.15)}),o=>pp('Closed hollow','Ground that water can only leave by soaking in, evaporating, a pipe, or rising to the rim.',[['Area',fmt0(o.m2)+' m² ('+fmt(o.m2/4046.86)+' ac)'],['Deepest point below the rim',fmt(o.depth)+' m'],['Water it would hold to the rim',fmt0(o.vol_m3)+' m³']],'Lidar hollows often mark culverts and pipes rather than true ponding.'));fillKeys.add('hollows');
+LAY.route=L.geoJSON(D.route,{renderer:canvas,style:f=>({color:f.properties.k==='pond'?'#c0392b':'#8e44ad',weight:4,opacity:0.95,dashArray:'9 5',lineCap:'round'}),
+  onEachFeature:(f,l)=>{const p=f.properties.k==='pond';l.bindPopup(pp(p?'From the pond to Brenton Cove':'From the north field to the ocean',p?'The surface path out of the pond’s bowl to the head of Brenton Cove, about '+fmt0(HY.pond_route_len_m)+' m.':'The north field’s water crosses under Harrison Avenue and runs about '+fmt(S.north_route.len_m/1000)+' km south through the Newport Country Club marsh to Rhode Island Sound.',null,'Lidar surface routing; the farm’s historic drainage pipe to Newport Harbor is not visible to lidar.'));}});
+LAY.upslope=L.geoJSON(D.upslope,{renderer:canvas,style:f=>({color:f.properties.kind==='onto_farm'?'#0b4f8a':'#2b8cbe',weight:2.2,dashArray:f.properties.kind==='onto_farm'?'3 6':'10 4',fill:false}),
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(pp(o.kind==='onto_farm'?'Neighbouring land draining onto the farm':'The pond’s catchment',o.kind==='onto_farm'?'Land outside the farm whose surface water runs onto it.':'All ground whose surface water passes through the pond.',[['Area',fmt0(o.ac)+' ac']],'Lidar surface routing.'));}});
+LAY.ponds=poly(D.ponds,o=>({fillColor:'#2b6f99',color:'#1f5f8b',weight:1}),o=>pp('Pond','',[['Area (RIGIS 1:5,000)',fmt(o.acres)+' ac']]));fillKeys.add('ponds');
+LAY.wet=poly(D.wet,o=>({fillColor:o.src==='RIDEM'?'#5fb0a8':'#9fc3d6',color:o.src==='RIDEM'?'#2f7a72':'#4a7f99',weight:0.8}),o=>pp('Wetland ('+esc(o.src)+')',esc(o.d),[['Code',esc(o.c)]],o.src==='RIDEM'?'RIDEM freshwater and coastal wetlands (RIGIS).':'USFWS National Wetlands Inventory (RIGIS 2014).'));fillKeys.add('wet');
+LAY.hand=img(D.lidar.hand,0.8);
+LAY.flood=poly(D.flood,o=>({fillColor:o.z==='VE'?'#c0392b':(o.z==='AE'?'#e67e22':'#f5cba7'),color:o.z==='X500'?'#d4a373':'#8e3b1f',weight:0.8}),o=>pp(o.z==='X500'?'0.2%-annual-chance flood area':'1%-annual-chance flood zone '+esc(o.z),o.z==='VE'?'Coastal high-hazard area with wave action.':(o.z==='AE'?'Flooded in the 1%-annual-chance (“100-year”) storm.':'Flooded in the 0.2%-annual-chance (“500-year”) storm.'),[['Base flood elevation',o.bfe?o.bfe+' ft NAVD88':'']],'FEMA flood hazard areas (DFIRM, 2022) via RIGIS.'));fillKeys.add('flood');
+LAY.slr=L.geoJSON(D.slr,{renderer:canvas,style:f=>{const t=f.properties.ft;return {color:{1:'#6a1b9a',3:'#c2185b',5:'#ef6c00',7:'#f9a825'}[t]||'#999',weight:5,opacity:0.9,lineCap:'round'};},
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(pp('Road exposed at high tide plus '+o.ft+' ft',o.n?esc(o.n)+'.':'Unnamed road or drive.',null,'RI Statewide Planning: roads exposed to sea-level rise by 2100 (mean higher high water plus 1–7 ft), via RIGIS.'));}});
+LAY.nha=poly(D.nha,o=>({fillColor:'#d35400',color:'#a04000',weight:1.2,dashArray:'2 4'}),o=>pp('RIDEM Natural Heritage Area','A generalized area RIDEM flags for rare species or natural communities (January 2026). Exact locations are withheld; ask the Rhode Island Natural Heritage Program for detail.'));fillKeys.add('nha');
+LAY.hdist=L.geoJSON(D.hdist,{renderer:canvas,style:{color:'#6b4f2a',weight:2,dashArray:'8 4 2 4',fill:false},onEachFeature:(f,l)=>l.bindPopup(pp(esc(f.properties.n),f.properties.n.indexOf('Ocean Drive')>=0?'Newport Neck’s farms, estates and shore. Designated a National Historic Landmark district in 1976.':'',null,'RIGIS historic districts.'))});
+LAY.bedrock=poly(D.bedrock,o=>{const b=BEDROCK[o.u];return {fillColor:b?b[0]:'#e0e0e0',weight:0.6,fillOpacity:b?OP:0};},o=>pp('Bedrock: '+esc((BEDROCK[o.u]||[0,o.u])[1]),'',[['Map unit',esc(o.l)],['Group',esc(o.g)],['Age',esc(o.a)],['Terrane',esc(o.t)]],'RIGIS bedrock geology.'));fillKeys.add('bedrock');
+LAY.soils=poly(D.soils,o=>({fillColor:(DRAIN[o.dr]||['#ccc'])[0],weight:0.5}),o=>pp(esc(o.n),'',[['Map unit',esc(o.s)],['Drainage',(DRAIN[o.dr]||[0,o.dr])[1]],['Seasonal high water table',esc(o.wt)],['Parent material',esc(o.pm)],['Limits',esc(o.rs)],['Farmland class',esc(o.fc)],['Hydric',o.hy==='Y'?'yes':'no']],'NRCS SSURGO via RIGIS.'));fillKeys.add('soils');
+LAY.walls=L.geoJSON(D.walls,{renderer:canvas,interactive:false,style:{color:'#8b6b4a',weight:1.8,opacity:0.95}});
+const HPC={ind:'#8a5a00',us:'#2b6f99',eco:'#2c6a4c',geo:'#6b5b2b'};
+LAY.hist=L.geoJSON(D.hist_pts,{pointToLayer:(f,ll)=>L.marker(ll,{icon:L.divIcon({className:'',html:`<div style="width:14px;height:14px;border-radius:50%;background:${HPC[f.properties.kind]};border:2px solid #fff;box-shadow:0 0 0 1.5px ${HPC[f.properties.kind]}"></div>`,iconSize:[14,14],iconAnchor:[7,7]})}),
+  onEachFeature:(f,l)=>{const o=f.properties;l.bindPopup(()=>pp(esc(o.name),STORY_BY_PT[o.id]||'',null,`Placed on the general area, not a surveyed site. <a href="#" data-story="${o.id}">Open the story</a>`));}});
+const roads=L.geoJSON(D.roads,{renderer:canvas,interactive:false,style:f=>{const c=f.properties.c;return {color:'#fffdf5',weight:c===1?2.6:1.3,opacity:0.92};}});
+const rl=L.layerGroup();const best={};
+D.roads.features.forEach(f=>{const n=f.properties.n;if(!n)return;const g=f.geometry;const lines=g.type==='LineString'?[g.coordinates]:g.coordinates;
+  lines.forEach(c=>{let len=0;for(let i=1;i<c.length;i++)len+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);if(!best[n]||len>best[n].len)best[n]={len,c};});});
+for(const n in best){const c=best[n].c;if(best[n].len<0.0012)continue;const m=c[Math.floor(c.length/2)];
+  rl.addLayer(L.marker([m[1],m[0]],{interactive:false,keyboard:false,icon:L.divIcon({className:'rlabel',html:esc(n),iconSize:null})}));}
+let roadsOn=true;
+LAY.roads={addTo:()=>{roadsOn=true;roads.addTo(map);rlab();return LAY.roads;},remove:()=>{roadsOn=false;map.removeLayer(roads);map.removeLayer(rl);}};
+function rlab(){(roadsOn&&map.getZoom()>=15.5)?rl.addTo(map):map.removeLayer(rl);}
+map.on('zoomend',rlab);
+const wl=L.layerGroup();
+[['Brenton Cove',41.4752,-71.3318],['Newport Harbor',41.4815,-71.3268],['East Passage',41.4760,-71.3545]].forEach(([t,a,b])=>wl.addLayer(L.marker([a,b],{interactive:false,keyboard:false,icon:L.divIcon({className:'wlabel',html:t,iconSize:null})})));
+const fl_=L.layerGroup();D.farm.features.forEach(f=>{const o=f.properties;fl_.addLayer(L.marker([o.ly,o.lx],{interactive:false,keyboard:false,icon:L.divIcon({className:'flabel',html:o.unit==='main'?'Ocean Hour Farm':'North field',iconSize:null})}));});
+function wlab(){const z=map.getZoom();(z>=14&&z<18.5)?wl.addTo(map):map.removeLayer(wl);(z>=15&&z<17.75&&map.hasLayer(LAY.farm))?fl_.addTo(map):map.removeLayer(fl_);}
+map.on('zoomend',wlab);
+
+/* ---------- layer panel ---------- */
+const sw=c=>`<span class="sw" style="background:${c}"></span>`, dt=c=>`<span class="dot" style="background:${c}"></span>`, ln=(c,d)=>`<span class="line" style="border-color:${c}${d?';border-top-style:dashed':''}"></span>`;
+const ramp=(cols,lo,hi,mid)=>[[`<span class="rampl"><span>${lo}</span>${mid?`<span>${mid}</span>`:''}<span>${hi}</span></span>`,`<span class="ramp" style="background:linear-gradient(90deg,${cols.join(',')})"></span>`]];
+const lcLeg=LCORD.map(k=>[`${LCN[k]}<span class="num">${fmt(LCA[LCN[k]])} ac</span>`,sw(LCC[k])]);
+const rwLeg=[[1,'Brenton Cove and Newport Harbor'],[3,'Rhode Island Sound (Ocean Drive shore)'],[4,'Goose Neck Cove'],[2,'East Passage of Narragansett Bay']].map(([k,t])=>[t,sw(RWC[k])]);
+const GROUPS=[
+ {id:'g-farm',title:'The farm',open:true,desc:'The boundary is the one Ocean Hour Farm draws on its own farm map, fitted to state imagery: about '+fmt(S.farm_ac)+' acres in two fields that Harrison Avenue divides. The farm describes itself as 43 acres. The Aquidneck Land Trust easement covers '+fmt(S.ease_farm_ac)+' acres of it.',
+  items:[['farm','Farm boundary (from the farm’s own map)',true,[['Main farm '+fmt(S.main_ac)+' ac; north field '+fmt(S.north_ac)+' ac',`<span class="sw" style="background:rgba(169,87,42,.18);border:2px solid #a9572a"></span>`]]],
+   ['ease','Conservation easement (Aquidneck Land Trust, 2021)',true,[['About '+fmt(S.ease_ac)+' ac in the state outline',sw('#7fb069')]]],
+   ['units','How the farm manages its land (its own map)',false,Object.keys(UNITT).filter(k=>D.units.features.some(f=>f.properties.k===k)).map(k=>[D.units.features.find(f=>f.properties.k===k).properties.name,sw(UNITC[k])])],
+   ['parcels','Tax parcel lines (state layer)',false,[['Older lines that do not match the farm',ln('#f6d36b')]]],
+   ['cons','Other conservation land nearby',false,[['Easement',sw('#9ccc65')],['Owned for conservation or recreation',sw('#5d9b45')]]]]},
+ {id:'g-cover',title:'Land cover (AGIKS)',open:true,desc:'One-metre land cover from the 2022 leaf-off lidar (height of whatever stands on the ground) and the April 2020 and April 2011 infrared photos (what was green before the leaves came out). “Wet” classes sit on mapped wetlands, hydric soils or the floors of lidar hollows. Acres are within the farm boundary.',
+  items:[['lc','Land cover, 1 m',true,lcLeg],
+   ['chm','Tree and shrub height (lidar)',false,ramp(['#f7f4ea','#e8e2aa','#bed68c','#78ba6e','#3c965a','#196e4b','#0a4838','#05282d'],'1 m','26 m','13 m')]]},
+ {id:'g-water',title:'Water',open:true,desc:'The main field drains to Brenton Cove and Newport Harbor; the north field drains south to Rhode Island Sound. About '+fmt(S.bowl.ac)+' acres around the pond form a closed bowl on the lidar.',
+  items:[['route','Routes to the sea',true,[['Pond to Brenton Cove',ln('#c0392b',true)],['North field to the ocean',ln('#8e44ad',true)]]],
+   ['flow','Lidar flow paths',false,[['Line width grows with the ground draining past',ln('#1f6fb2')]]],
+   ['hollows','Closed hollows (where water pools)',false,[['At least 15 cm below their rim',sw('#4fb3d9')]]],
+   ['ponds','Ponds',true,[['RIGIS 1:5,000',sw('rgba(43,111,153,.5)')]]],
+   ['rw','Where the water goes',false,rwLeg],
+   ['upslope','Land draining onto the farm',false,[['Neighbouring land, '+fmt0(HY.upslope_onto_farm_ac)+' ac',ln('#0b4f8a',true)],['The pond’s catchment, '+fmt0(HY.pond_catchment_ac)+' ac',ln('#2b8cbe',true)]]],
+   ['wet','Wetlands (RIDEM, NWI)',false,[['RIDEM wetlands',sw('#5fb0a8')],['National Wetlands Inventory',sw('#9fc3d6')]]],
+   ['hand','Height above the nearest flow path',false,ramp(['#08306b','#08519c','#2171b5','#4292c6','#6baed6','#9ecae1','#deebf7'],'0 m','3 m+','1.5 m')]]},
+ {id:'g-coast',title:'Flooding & the coast',open:false,desc:'Harrison Avenue’s lowest point between the two fields sits at about '+fmt(HY.harrison_min_m_near_farm)+' m ('+m2ft(HY.harrison_min_m_near_farm)+' ft) on the lidar, inside FEMA’s 1% flood zone.',
+  items:[['flood','FEMA flood zones (2022)',false,[['VE: coastal, with waves',sw('#c0392b')],['AE: 1%-annual-chance flood',sw('#e67e22')],['0.2%-annual-chance flood',sw('#f5cba7')]]],
+   ['slr','Roads exposed to sea-level rise (2100)',false,[['High tide + 1 ft',ln('#6a1b9a')],['+ 3 ft',ln('#c2185b')],['+ 5 ft',ln('#ef6c00')],['+ 7 ft',ln('#f9a825')]]]]},
+ {id:'g-desig',title:'Designations',open:false,desc:'The whole farm lies in the Ocean Drive Historic District. RIDEM flags a Natural Heritage Area over about '+fmt0(S.nha_farm_ac)+' acres of the farm.',
+  items:[['hdist','Historic districts',false,[['Ocean Drive and Fort Adams districts',ln('#6b4f2a',true)]]],
+   ['nha','RIDEM Natural Heritage Area',false,[['Generalized rare-species area',sw('#d35400')]]]]},
+ {id:'g-geo',title:'Geology & soils',open:false,desc:'Late Proterozoic rocks of the Newport Group under glacial till. The soils are mostly very rocky Canton and Charlton loams, with wet Mansfield and Stissing soils in the hollows.',
+  items:[['bedrock','Bedrock geology',false,Object.keys(BEDROCK).filter(k=>D.bedrock.features.some(f=>f.properties.u===k)).map(k=>[BEDROCK[k][1],sw(BEDROCK[k][0])])],
+   ['soils','Soils by drainage class (SSURGO)',false,Object.keys(DRAIN).filter(k=>D.soils.features.some(f=>f.properties.dr===k)).map(k=>[DRAIN[k][1],sw(DRAIN[k][0])])]]},
+ {id:'g-history',title:'History',open:true,desc:'Open the Stories tab for Aquidneck before 1638, Brenton’s Neck, Surprise Valley Farm, the SVF Foundation and Ocean Hour Farm. Switch the photos under Imagery to see the farm from 1939 on.',
+  items:[['hist','Story places',true,[['Indigenous history',dt('#8a5a00')],['Colonial and U.S. history',dt('#2b6f99')],['Ecology and water',dt('#2c6a4c')]]],
+   ['walls','Stone walls',false,[['RIGIS statewide stone walls',ln('#8b6b4a')]]],
+   ['roads','Roads',true,[['Road (names from zoom 15.5)',ln('#d9d4c4')]]]]}];
+const QL=Q.has('layers')?Q.get('layers').split(',').map(x=>x.trim()):null;
+const ORDER=['soils','bedrock','nha','rw','flood','cons','wet','units','ease','hollows','ponds','upslope','flow','route','parcels','hdist','walls','slr','farm'];
+function restack(){ORDER.forEach(k=>{if(LAY[k]&&map.hasLayer(LAY[k])&&LAY[k].bringToFront)LAY[k].bringToFront();});
+  if(map.hasLayer(roads))roads.bringToFront();
+  ['slr','route','farm'].forEach(k=>{if(map.hasLayer(LAY[k])&&LAY[k].bringToFront)LAY[k].bringToFront();});
+  if(map.hasLayer(LAY.hist)&&LAY.hist.bringToFront)LAY.hist.bringToFront();}
+const add=k=>{k==='roads'?LAY.roads.addTo():LAY[k].addTo(map);}, rem=k=>{k==='roads'?LAY.roads.remove():map.removeLayer(LAY[k]);};
+const checks={};let active=null;
+const gEl=document.getElementById('groups');
+GROUPS.forEach(g=>{const det=document.createElement('details');det.className='grp';det.id=g.id;if(g.open)det.open=true;
+  det.innerHTML=`<summary><h2>${g.title}</h2></summary><p class="gdesc">${g.desc}</p>`;
+  g.items.forEach(([k,lab,on,leg])=>{if(QL)on=QL.includes(k);const d=document.createElement('div');d.className='lay';const id='chk-'+k;
+    let legend='';
+    if(leg)legend=`<div class="legend">${leg.map(([t,s])=>/class="ramp"/.test(s)?s+t:s+`<span>${t}</span>`).join('')}</div>`;
+    d.innerHTML=`<label for="${id}"><input type="checkbox" id="${id}" ${on?'checked':''}> <span>${lab}</span></label>${legend}`;
+    det.appendChild(d);const c=d.querySelector('input');checks[k]=c;
+    if(on)add(k); c.addEventListener('change',()=>{c.checked?add(k):rem(k);if(active){active.added=active.added.filter(x=>x!==k);active.hidden=active.hidden.filter(x=>x!==k);}restack();lab();});});
+  gEl.appendChild(det);});
+setHist(curHist);restack();
+document.getElementById('op').addEventListener('input',e=>{OP=e.target.value/100;
+  fillKeys.forEach(k=>{if(!LAY[k].eachLayer)return;LAY[k].eachLayer(l=>{if(!l.setStyle)return;
+    if(k==='farm')l.setStyle({fillOpacity:Math.min(OP,0.1)});
+    else if(k==='ease')l.setStyle({fillOpacity:Math.min(OP,0.35)});
+    else if(k==='units')l.setStyle({fillOpacity:Math.min(0.85,OP+0.25)});
+    else if(k==='hollows')l.setStyle({fillOpacity:Math.min(0.75,OP+0.15)});
+    else if(k==='rw')l.setStyle({fillOpacity:Math.min(OP,0.4)});
+    else l.setStyle({fillOpacity:OP});});});
+  [LAY.lc,LAY.chm,LAY.hand].forEach(x=>x.setOpacity(Math.max(0.15,Math.min(1,OP+0.26))));});
+
+/* ---------- places + numbers ---------- */
+const sel=document.getElementById('place'), st=document.getElementById('stats'), pn=document.getElementById('placenote');
+const fb=L.geoJSON(D.farm).getBounds(), mb=L.geoJSON(D.farm,{filter:f=>f.properties.unit==='main'}).getBounds(), nb=L.geoJSON(D.farm,{filter:f=>f.properties.unit==='north'}).getBounds();
+const PLACES=[['farm','Whole farm',fb],['main','Main farm, south of Harrison Avenue',mb],['north','North field, north of Harrison Avenue',nb],['village','The Swiss Village and the pond',L.latLngBounds([[41.4656,-71.3368],[41.4692,-71.3318]])],['cove','From the pond to Brenton Cove',L.latLngBounds([[41.4664,-71.3375],[41.4722,-71.3312]])],['low','Harrison Avenue’s low point',L.latLngBounds([[41.4662,-71.3432],[41.4698,-71.3372]])],['neck','Newport Neck',L.latLngBounds([[41.4570,-71.3560],[41.4800,-71.3200]])]];
+PLACES.forEach(([k,lab])=>{const o=document.createElement('option');o.value=k;o.textContent=lab;sel.appendChild(o);});
+const U=k=>D.farm.features.find(f=>f.properties.unit===k).properties;
+function coverRows(o){return [['h','Land cover (AGIKS, acres)']].concat(lcRows(o));}
+function stats(k){let rows=[],note='';
+  if(k==='main'||k==='north'){const o=U(k);
+    note=k==='main'?'<p>The pastures, the pond and the Swiss Village, south of Harrison Avenue. Its water runs to Brenton Cove.</p>':'<p>The field north of Harrison Avenue, once Hammersmith Farm land and later the SVF Foundation’s laboratory site. Its water runs south to Rhode Island Sound.</p>';
+    rows=[['h',k==='main'?'Main farm':'North field'],['Area as drawn',fmt(o.acres)+' ac'],['Wet ground',fmt(o.wet_ac)+' ac'],['Tallest trees',fmt(o.hmax)+' m']].concat(coverRows(o.lc));}
+  else if(k==='village'||k==='cove'){note='<p>The pond sits in a closed bowl at about '+fmt(HY.pond_level_m)+' m. On the surface the bowl would fill about '+fmt(HY.pond_spill_z-HY.pond_level_m)+' m before spilling toward Brenton Cove; the farm’s historic pipe carries water to Newport Harbor sooner.</p>';
+    rows=[['h','The bowl and the pond'],['Bowl below its rim',fmt(S.bowl.ac)+' ac'],['Deepest point below the rim',fmt(S.bowl.depth)+' m'],['Water it would hold to the rim','about '+fmt0(Math.round(S.bowl.vol_m3/1000)*1000)+' m³'],['Pond’s catchment (surface)',fmt0(HY.pond_catchment_ac)+' ac'],['Surface route, pond to the cove',fmt0(HY.pond_route_len_m)+' m']];}
+  else if(k==='low'){note='<p>Harrison Avenue divides the farm. Its lowest point between the two fields is at the head of a marsh valley that runs south to the ocean.</p>';
+    rows=[['h','Harrison Avenue'],['Lowest lidar ground by the farm',fmt(HY.harrison_min_m_near_farm)+' m ('+m2ft(HY.harrison_min_m_near_farm)+' ft) NAVD88'],['FEMA base flood elevation there','12 ft NAVD88'],['Depth in a 1% flood today','about '+fmt(12-HY.harrison_min_m_near_farm*3.28084)+' ft']];}
+  else if(k==='neck'){note='<p>Newport Neck from Fort Adams to Beacon Hill. The farm sits on the divide between water that runs north to Brenton Cove and water that runs south to the ocean.</p>';
+    rows=[['h','The farm on the Neck'],['Main farm drains to','Brenton Cove and Newport Harbor'],['North field drains to','Rhode Island Sound'],['Neighbouring land draining onto the farm',fmt0(HY.upslope_onto_farm_ac)+' ac'],['Historic district','Ocean Drive (NHL, 1976)']];}
+  else {note='<p>Ocean Hour Farm’s two fields on Newport Neck, as drawn on the farm’s own map. Click either field for its numbers.</p>';
+    rows=[['h','Ocean Hour Farm'],['Area as drawn (both fields)',fmt(S.farm_ac)+' ac'],['Area the farm gives','43 ac'],['Under the 2021 easement',fmt(S.ease_farm_ac)+' ac'],['Wet ground',fmt(S.wet_ac)+' ac'],['Stone walls (RIGIS)',fmt0(S.walls_m_farm)+' m']].concat(coverRows(LCA)).concat([['w','Land cover from 2022 lidar and April 2020/2011 infrared; not field-checked.']]);}
+  pn.innerHTML=note;
+  st.innerHTML=rows.map(([a,b])=>a==='h'?`<div class="h">${b}</div>`:(a==='w'?`<div class="w">${b}</div>`:`<div>${a}</div><div class="v">${b}</div>`)).join('');}
+function zoomTo(k){const p=PLACES.find(x=>x[0]===k);if(p)map.fitBounds(p[2],{padding:[24,24],maxZoom:18.5});}
+sel.addEventListener('change',()=>{stats(sel.value);zoomTo(sel.value);});
+const qp=(Q.get('place')||'').toLowerCase();
+const p0=PLACES.find(x=>x[0]===qp);
+if(p0){sel.value=p0[0];stats(p0[0]);zoomTo(p0[0]);}else{map.fitBounds(PLACES[0][2],{padding:[24,24]});stats('farm');}
+refreshBase();
+const plabels=L.layerGroup();D.parcels.features.forEach(f=>{const o=f.properties;plabels.addLayer(L.marker([o.ly,o.lx],{interactive:false,keyboard:false,icon:L.divIcon({className:'plabel',html:esc(o.pl),iconSize:null})}));});
+const hlabels=L.layerGroup();D.hist_pts.features.forEach(f=>{const c=f.geometry.coordinates;hlabels.addLayer(L.marker([c[1],c[0]],{interactive:false,keyboard:false,icon:L.divIcon({className:'hlabel',html:'&nbsp;&nbsp;&nbsp;'+esc(f.properties.name),iconSize:null})}));});
+function lab(){const z=map.getZoom();(z>=16.5&&map.hasLayer(LAY.parcels))?plabels.addTo(map):map.removeLayer(plabels);(z>=16&&map.hasLayer(LAY.hist))?hlabels.addTo(map):map.removeLayer(hlabels);wlab();}
+map.on('zoomend overlayadd overlayremove',lab);lab();
+L.control.scale({imperial:true,metric:true}).addTo(map);
+
+/* ---------- stories ---------- */
+const STORIES=[
+ {id:'homeland',kind:'ind',era:'Before 1638 – today',title:'Aquidneck: a contested homeland',
+  body:'<p>The island the English came to call Rhode Island was Aquidneck. Roger Williams, who knew the Narragansett language well, said he never learned what the name meant. In March 1638 (1637 in the old-style calendar) the Narragansett sachems Canonicus and Miantonomi signed a deed for the island to William Coddington and his company, marking it with pictographs, for white wampum, hoes and coats.</p><p>Who held the island before then is contested. The Pokanoket Tribe reads Aquidneck as a borderland: oral tradition places it within the Pokanoket sphere centred on Sowams and Mount Hope, the epidemic of about 1616–1619 weakened Ousamequin’s people, and the Narragansett sachems justified the sale by claiming command of the bay. Coddington also gave Ousamequin five fathoms of wampum as a gratuity concerning the island. Other histories have the Narragansett taking the island from the Wampanoag in the 1620s.</p><p>The English settled first at the island’s north end, at a place called Pocasset, now Portsmouth. This farm lies at the south end, on the neck of land between Brenton Cove and the ocean.</p>',
+  show:{fit:[[41.4570,-71.3560],[41.4800,-71.3200]],layers:['hist','farm']},
+  src:[['Deed for Aquidneck, 1637/38 (RI Secretary of State, State Archives)','https://docs.sos.ri.gov/documents/civicsandeducation/teacherresources/AquednickDeed.pdf'],['Native Americans: primary sources (RI Secretary of State)','https://www.sos.ri.gov/divisions/civics-and-education/for-educators/themed-collections/native-americans'],['Aquidneck Island, Ousamequin, and the Problem of Indigenous Borderlands (Pokanoket Tribe)','https://www.pokanokettribe.org/articles/aquidneck-island%2C-ousamequin%2C-and-the-problem-of-indigenous-borderlands'],['Aquidneck Island (Wikipedia)','https://en.wikipedia.org/wiki/Aquidneck_Island'],['History of Rhode Island (Britannica)','https://www.britannica.com/place/Rhode-Island-state/History']]},
+ {id:'brenton',kind:'us',era:'1638 – 1900s',title:'Brenton’s Neck and Hammersmith',
+  body:'<p>Newport Neck became farmland at the start of English settlement. William Brenton set up a large farm here in 1638–39 and named it Hammersmith after the home he had left in England; Brenton Point and Brenton Reef still carry his name. According to the National Register nomination for the Ocean Drive district, his son and grandson, both named Jahleel, put much more of it under the plough and extended the family’s holdings over nearly the whole Neck.</p><p>The Neck was still farmland, far from town, when summer houses began to rise on it in the 1800s; the house at Hammersmith Farm went up in 1888–89. The Ocean Drive district was designated a National Historic Landmark in 1976, and the farm lies wholly inside it. The north field, about 11 acres, matches the SVF Foundation’s second site, which it described as land formerly part of Hammersmith Farm.</p>',
+  show:{hide:['lc'],fit:[[41.4630,-71.3500],[41.4760,-71.3300]],layers:['hdist','farm','walls'],hist:'1939'},
+  src:[['John Auchincloss House (Hammersmith Farm), SAH Archipedia','https://sah-archipedia.org/buildings/RI-01-NE177'],['Ocean Drive Historic District, National Register nomination (City of Newport)','https://www.cityofnewport.com/CityOfNewport/media/City-Hall/Departments/Plan%20-%20Eco%20Dev/Ocean-Drive-Nomination-Forms.pdf'],['Ocean Drive Historic District (Wikipedia)','https://en.wikipedia.org/wiki/Ocean_Drive_Historic_District'],['Brenton Point State Park (Wikipedia)','https://en.wikipedia.org/wiki/Brenton_Point_State_Park'],['SVF Foundation and Aquidneck Land Trust announcement, 2 Dec 2021 (Backyard News)','https://www.mybackyardnews.com/?p=31844']]},
+ {id:'surprise',kind:'us',era:'1909 – 1941',title:'Surprise Valley Farm',
+  body:'<p>In 1909 the railroad and mining magnate Arthur Curtiss James bought the Glover estate, 125 acres above Newport Harbor, and built Beacon Hill House on it. In 1914 he began a farm to house the prize Guernsey herd he had inherited from his father. The architect Grosvenor Atterbury cleared the rocky ground with dynamite and built the barns, workshops and cottages from the broken stone, after villages in the Italian-speaking south of Switzerland. James called it Surprise Valley Farm; Newport called it the Swiss Village. It was finished in 1917.</p><p>It was a working farm that fed about 100 workers. In 1913 the Jameses had also made the Blue Garden nearby with the Olmsted Brothers. Ocean Hour Farm traces the farm’s bowl shape, which catches storm runoff and sends it to the pond, to that blasting.</p>',
+  show:{hide:['lc'],fit:[[41.4650,-71.3375],[41.4695,-71.3312]],layers:['farm','hist'],hist:'1939'},
+  src:[['SVF Foundation, Newport (The Cultural Landscape Foundation)','https://tclf.org/landscapes/svf-foundation'],['Beacon Hill House, Newport (The Cultural Landscape Foundation)','https://www.tclf.org/landscapes/beacon-hill-house'],['The remarkable tale of a Swiss village in Rhode Island (Swissinfo)','https://www.swissinfo.ch/eng/swiss-diaspora/the-remarkable-tale-of-a-swiss-village-in-rhode-island/90395674'],['Blue Garden tour (Jamestown Historical Society)','https://jamestownhistoricalsociety.org/?p=5662'],['Interactive farm map (Ocean Hour Farm)','https://oceanhourfarm.org/the-farm/']]},
+ {id:'after',kind:'us',era:'1941 – 1998',title:'After the Jameses',
+  body:'<p>Harriet and Arthur Curtiss James both died in 1941. The farm passed to Harriet Ferry Manice, and Beacon Hill House, the mansion up the hill, was gone by the end of the 1960s. In 1975 the farm was sold and became a treatment centre for alcoholism, and in 1993 a training centre for people with disabilities.</p><p>The aerial photos follow it. The main field is open ground in every frame from 1939 to 1997. The 1981 frame shows large new buildings and paved lots around the village. Switch the photos under Imagery to compare.</p>',
+  show:{hide:['lc'],fit:[[41.4645,-71.3420],[41.4715,-71.3305]],layers:['farm'],hist:'1981'},
+  src:[['The remarkable tale of a Swiss village in Rhode Island (Swissinfo)','https://www.swissinfo.ch/eng/swiss-diaspora/the-remarkable-tale-of-a-swiss-village-in-rhode-island/90395674'],['SVF Foundation, Newport (The Cultural Landscape Foundation)','https://tclf.org/landscapes/svf-foundation'],['Arthur Curtiss James (Wikipedia)','https://en.wikipedia.org/wiki/Arthur_Curtiss_James'],['RIGIS historic aerial photography, 1939–1997 (URI EDC)','https://maps.edc.uri.edu/arcgis/rest/services/Atlas_imageryBaseMapsEarthCover']]},
+ {id:'svf',kind:'eco',era:'1998 – 2021',title:'A frozen ark for rare breeds',
+  body:'<p>In 1998 Dorrance Hamilton, an heir to the Campbell Soup fortune, bought the Swiss Village, rebuilt its buildings and had the grounds cleared of asphalt. Her SVF Foundation worked with Tufts University’s Cummings School of Veterinary Medicine to freeze embryos, semen, blood and cells from rare and endangered breeds of cattle, sheep and goats: a seed bank for farm animals, in case common breeds were wiped out. From 2002 it ran two properties: the main campus here, and a nearby 11-acre site, once part of Hammersmith Farm (the north field on this map), with a laboratory, infirmary and cryo-room.</p><p>The foundation declared its mission complete in 2021. By then it had frozen material from more than 1,100 animals of 36 breeds, now kept at the Smithsonian Conservation Biology Institute in Front Royal, Virginia.</p>',
+  show:{fit:[[41.4655,-71.3435],[41.4715,-71.3310]],layers:['farm','hist']},
+  src:[['SVF Foundation (Wikipedia)','https://en.wikipedia.org/wiki/SVF_Foundation'],['Escape from Farmageddon (Tufts Now, 2012)','https://now.tufts.edu/2012/09/11/escape-farmageddon'],['Historic $3.5M gift received from SVF Foundation (Tufts Cummings School)','https://vet.tufts.edu/news-events/news/historic-35m-gift-received-svf-foundation'],['SVF Foundation and Aquidneck Land Trust announcement, 2 Dec 2021 (Backyard News)','https://www.mybackyardnews.com/?p=31844'],['The remarkable tale of a Swiss village in Rhode Island (Swissinfo)','https://www.swissinfo.ch/eng/swiss-diaspora/the-remarkable-tale-of-a-swiss-village-in-rhode-island/90395674']]},
+ {id:'easement',kind:'us',era:'2021 – today',title:'The easement and Ocean Hour Farm',
+  body:'<p>In December 2021 the SVF Foundation granted the Aquidneck Land Trust a conservation easement over about 24 acres as it sold 152 Harrison Avenue, and announced that Ocean Hour Farm would run the property. The state’s conservation-lands layer draws the easement at about '+fmt(S.ease_ac)+' acres: the fields along Harrison Avenue, the pond and the drive. On this map '+fmt(S.ease_farm_ac)+' acres of it fall inside the farm.</p><p>Ocean Hour Farm is one of the philanthropies of Eric and Wendy Schmidt. It describes itself as a 43-acre living laboratory for the link between farming and ocean health, with rotationally grazed cattle, sheep, pigs and poultry, a food forest, alley cropping and native buffers. It opened for public tours in 2025.</p>',
+  show:{fit:[[41.4650,-71.3420],[41.4710,-71.3310]],layers:['ease','farm','units']},
+  src:[['SVF Foundation and Aquidneck Land Trust announcement, 2 Dec 2021 (Backyard News)','https://www.mybackyardnews.com/?p=31844'],['Aquidneck Land Trust property map, November 2023','https://ailt.org/wp-content/uploads/2023/11/PropertyMapNovember2023.pdf'],['Ocean Hour Farm','https://www.oceanhourfarm.org/'],['Ocean Hour Farm to host first public tours (What’sUpNewp, June 2025)','https://whatsupnewp.com/2025/06/ocean-hour-farm-to-host-first-public-tours/'],['RIGIS conservation lands, 2026','https://www.rigis.org/']]},
+ {id:'bowl',kind:'eco',era:'Now',title:'A bowl that drains to Brenton Cove',
+  body:'<p>The lidar reads the heart of the main field as a closed bowl. About '+fmt(S.bowl.ac)+' acres around the pond lie below the bowl’s rim, deepest by the pond, which stands at about '+fmt(HY.pond_level_m)+' m. On the surface, water would have to rise about '+fmt(HY.pond_spill_z-HY.pond_level_m)+' m before it spilled north toward Brenton Cove, and the bowl would hold about '+fmt0(Math.round(S.bowl.vol_m3/1000)*1000)+' m³ on the way. In practice it leaves sooner: Ocean Hour Farm’s map shows a historic drainage pipe to Newport Harbor, and lidar cannot see pipes or culverts.</p><p>Surface routing sends the whole main field to Brenton Cove and Newport Harbor, and finds about '+fmt0(HY.upslope_onto_farm_ac)+' acres of neighbouring land whose runoff crosses onto the farm. The farm’s own map puts the village’s catchment at about 65 acres. The north field drains the other way: its water crosses under Harrison Avenue and runs about '+fmt(S.north_route.len_m/1000)+' km south through the Newport Country Club’s marsh to Rhode Island Sound, as the federal watershed map also shows. The farm tests its water every month at seven sites.</p>',
+  show:{hide:['lc'],fit:[[41.4640,-71.3440],[41.4725,-71.3305]],layers:['route','flow','hollows','upslope'],hist:'lidar'},
+  src:[['USGS 3DEP lidar','https://www.usgs.gov/3d-elevation-program'],['USGS Watershed Boundary Dataset','https://www.usgs.gov/national-hydrography/watershed-boundary-dataset'],['Interactive farm map: water layer (Ocean Hour Farm)','https://oceanhourfarm.org/the-farm/']]},
+ {id:'cover',kind:'eco',era:'Now',title:'What grows here',
+  body:'<p>On the 2022 lidar and the April 2020 and 2011 infrared photos, about '+fmt0(LCA['Pasture, meadow and lawn'])+' of the farm’s '+fmt0(S.farm_ac)+' acres are open pasture, meadow and lawn, and another '+fmt(LCA['Wet meadow and marsh'])+' are wet meadow and marsh. Trees cover about '+fmt(LCA['Evergreen trees']+LCA['Deciduous trees, dry ground']+LCA['Deciduous trees, wet ground'])+' acres, almost all deciduous, and shrubs and thickets about '+fmt(LCA['Shrub and thicket']+LCA['Shrub swamp'])+'. Buildings, drives, paths, paved ground and bare rock make up most of the rest.</p><p>About '+fmt(S.wet_ac)+' acres are wet ground: mapped wetlands, hydric soils, and the deeper floors of lidar hollows. Ocean Hour Farm’s own map puts its wetlands and habitat buffer on much the same ground. The tallest trees on the farm stand about '+fmt0(U('main').hmax)+' m. In the aerial photos the main field has been open since at least 1939.</p>',
+  show:{fit:[[41.4645,-71.3440],[41.4715,-71.3305]],layers:['lc','farm']},
+  src:[['USGS 3DEP lidar','https://www.usgs.gov/3d-elevation-program'],['RIGIS four-band orthophotography, April 2020 and April 2011','https://maps.edc.uri.edu/rigis/rest/services/IMG'],['NRCS SSURGO soils and RIDEM wetlands via RIGIS','https://www.rigis.org/'],['Interactive farm map (Ocean Hour Farm)','https://oceanhourfarm.org/the-farm/']]},
+ {id:'geology',kind:'geo',era:'Late Proterozoic – today',title:'Ledge, till and thin soil',
+  body:'<p>The state bedrock map puts the main field on the Price Neck Formation and the north field on the Fort Adams Formation. Both belong to the Newport Group of the Avalon terrane and are probably more than 540 million years old. Geologists interpret the Price Neck as thrust over the Fort Adams along the Avalon fault, and the mapped contact between them passes close to Harrison Avenue, between the two fields.</p><p>The last ice sheet left till over all of it. The soils are mostly Canton and Charlton fine sandy loams mapped as very rocky, with a Canton-Charlton-rock outcrop complex on the steeper ground and wet Mansfield and Stissing soils in the low spots. That ledge is what Atterbury blasted to make the valley and build the village, and what the farm now grazes as grazeable ledge and keeps as ledge woodland.</p>',
+  show:{hide:['lc'],fit:[[41.4640,-71.3440],[41.4720,-71.3305]],layers:['bedrock','farm'],hist:'lidar'},
+  src:[['RIGIS bedrock geology and glacial deposits','https://www.rigis.org/'],['Fort Adams Formation (USGS Geolex)','https://ngmdb.usgs.gov/Geolex/Units/FortAdams_1693.html'],['Fort Adams Formation references (USGS Geolex)','https://ngmdb.usgs.gov/Geolex/UnitRefs/FortAdamsRefs_1693.html'],['NRCS SSURGO soils via RIGIS','https://www.rigis.org/'],['SVF Foundation, Newport (The Cultural Landscape Foundation)','https://tclf.org/landscapes/svf-foundation']]},
+ {id:'lowroad',kind:'eco',era:'Now – 2080',title:'The low road',
+  body:'<p>Ocean Hour Farm expects that the road dividing its property will likely be under water by 2080. On the lidar, the lowest point of Harrison Avenue between the two fields is about '+fmt(HY.harrison_min_m_near_farm)+' m ('+m2ft(HY.harrison_min_m_near_farm)+' ft) above the NAVD88 datum, close to the divide between the marsh at the head of Brenton Cove and the marsh valley that runs south through the Newport Country Club to the ocean. FEMA’s 2022 flood map already puts that stretch in the 1%-annual-chance flood zone, where the zones reaching in from Brenton Cove’s shore and from the marsh valley to the south meet, with a base flood elevation of 12 ft. So a “100-year” storm today would stand about '+fmt(12-HY.harrison_min_m_near_farm*3.28084)+' ft deep on the road.</p><p>The state’s screen of roads against higher everyday tides does not flag this stretch even with 7 ft of sea-level rise, though it does flag lower roads around Fort Adams. Here the threat is storm flooding rather than the everyday tide, and it grows as the sea rises.</p>',
+  show:{hide:['lc'],fit:[[41.4655,-71.3440],[41.4705,-71.3360]],layers:['flood','slr','farm','route']},
+  src:[['About the farm (Ocean Hour Farm)','https://oceanhourfarm.org/about-the-farm/'],['FEMA flood hazard areas (DFIRM, 2022) via RIGIS','https://www.rigis.org/'],['Roads exposed to sea-level rise by 2100 (RI Statewide Planning, via RIGIS)','https://www.rigis.org/'],['USGS 3DEP lidar','https://www.usgs.gov/3d-elevation-program']]}];
+const STORY_BY_PT={};STORIES.forEach(s=>STORY_BY_PT[s.id]=s.body.replace(/<[^>]+>/g,' ').trim().split('. ')[0].trim()+'.');
+const PT_FOR={homeland:'homeland',brenton:'brenton',surprise:'surprise',svf:'svf',bowl:'bowl',lowroad:'lowroad',easement:'easement'};
+const KIND={ind:['ind','Indigenous history'],us:['us','Colonial & U.S. history'],geo:['geo','Geology'],eco:['eco','Ecology & water']};
+const sEl=document.getElementById('stories');
+const STORY_LEG={lc:lcLeg,bedrock:Object.keys(BEDROCK).filter(k=>D.bedrock.features.some(f=>f.properties.u===k)).map(k=>[BEDROCK[k][1],sw(BEDROCK[k][0])]),flood:[['AE: 1% flood',sw('#e67e22')],['VE: coastal, with waves',sw('#c0392b')],['0.2% flood',sw('#f5cba7')]],slr:[['Road exposed at high tide + 3 ft',ln('#c2185b')],['+ 5 ft',ln('#ef6c00')],['+ 7 ft',ln('#f9a825')]],route:[['Pond to Brenton Cove',ln('#c0392b',true)],['North field to the ocean',ln('#8e44ad',true)]],hollows:[['Closed hollow',sw('#4fb3d9')]],ease:[['Aquidneck Land Trust easement',sw('#7fb069')]],hdist:[['Historic district',ln('#6b4f2a',true)]]};
+STORIES.forEach(s=>{const d=document.createElement('article');d.className='story';d.id='story-'+s.id;
+  d.innerHTML=`<div class="meta"><span class="chip ${KIND[s.kind][0]}">${KIND[s.kind][1]}</span><span class="chip">${s.era}</span></div><h3>${s.title}</h3>${s.body}<button type="button" class="sbtn" aria-pressed="false">Show on map</button><div class="legend sleg" hidden></div><ul class="src">${s.src.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>`;
+  const btn=d.querySelector('.sbtn'),leg=d.querySelector('.sleg');
+  btn.addEventListener('click',()=>{active&&active.s===s?storyOff():storyOn(s,btn,leg);});sEl.appendChild(d);});
+const isOn=k=>checks[k]?checks[k].checked:map.hasLayer(LAY[k]);
+function storyOn(s,btn,leg){if(active)storyOff();const added=[],hidden=[];
+  (s.show.layers||[]).forEach(k=>{if(!LAY[k]||isOn(k))return;if(checks[k])checks[k].checked=true;add(k);added.push(k);});
+  (s.show.hide||[]).forEach(k=>{if(!LAY[k]||!isOn(k))return;if(checks[k])checks[k].checked=false;rem(k);hidden.push(k);});
+  const prevHist=s.show.hist&&s.show.hist!==curHist?curHist:null;if(s.show.hist)setHist(s.show.hist);
+  active={s,btn,leg,added,hidden,prevHist};btn.textContent='Hide from map';btn.setAttribute('aria-pressed','true');
+  const lk=(s.show.layers||[]).filter(k=>STORY_LEG[k]);if(lk.length){leg.innerHTML=lk.map(k=>STORY_LEG[k].map(([t,v])=>v+`<span>${t}</span>`).join('')).join('');leg.hidden=false;}
+  restack();lab();map.fitBounds(s.show.fit,{padding:[20,20]});if(window.matchMedia('(max-width:820px)').matches)setPanel(false);}
+function storyOff(){if(!active)return;const {btn,leg,added,hidden,prevHist}=active;
+  added.forEach(k=>{if(checks[k])checks[k].checked=false;rem(k);});
+  hidden.forEach(k=>{if(checks[k])checks[k].checked=true;add(k);});if(prevHist!==null)setHist(prevHist);
+  btn.textContent='Show on map';btn.setAttribute('aria-pressed','false');leg.hidden=true;leg.innerHTML='';active=null;restack();lab();}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-story]');if(!a)return;e.preventDefault();setTab('stories');setPanel(true);
+  const el=document.getElementById('story-'+(PT_FOR[a.dataset.story]||a.dataset.story));if(el)el.scrollIntoView({block:'start'});});
+
+/* ---------- about ---------- */
+document.getElementById('about').innerHTML=`
+<h2>How the layers were made</h2>
+<p><b>Farm boundary and land units.</b> Traced from the layers of Ocean Hour Farm’s public interactive farm map and fitted to RIGIS July 2022 imagery by matching ${'256'} image features (median error under 1 m, 90th percentile about 2 m). The drawn boundary encloses about ${fmt(S.farm_ac)} acres against the farm’s stated 43, and the Aquidneck Land Trust easement falls ${fmt(S.ease_farm_ac/S.ease_ac*100)}% inside it. The land-unit names and descriptions are the farm’s, paraphrased.</p>
+<p><b>Land cover.</b> Heights come from USGS 3DEP point clouds flown leaf-off in spring 2022, gridded at 1 m against the 3DEP 1 m ground model, with building footprints (RIGIS 2022) and flat roofs removed. Trees are 4 m and up, shrubs 0.5–4 m. Low ground counts as vegetated where the April 2020 or April 2011 infrared photo shows it green (NDVI 0.15 or more); evergreen trees are crowns green in both Aprils, before broadleaf trees leaf out. Ground is “wet” on RIDEM or NWI wetlands, on hydric soils, or more than 0.5 m down in a lidar hollow. It is a remote-sensing map; nothing has been checked in the field.</p>
+<p><b>Water.</b> Flow is routed over the 1 m lidar ground from the coast inland (priority-flood), across a domain that takes in all of Fort Adams so every cell reaches the sea. Hollows are ground lying at least 15 cm below the level at which it would spill. Flow paths begin where a quarter hectare drains to one spot. Receiving waters are named by where each route meets the shore. None of this sees pipes, culverts or storm drains.</p>
+<p><b>Historic photos.</b> RI Statewide Planning aerial photography of 1939, 1951–52, 1962, 1972 and 1981, and RIDOT 1997, as served by RIGIS (URI EDC). Blank film borders between frames are filled flat grey, and where a year has no coverage (the south end of the main field and everything below it in 1972) the modern base map shows through.</p>
+<p><b>Left out on purpose.</b> This public build carries no owner names, no cultural-resource or burial locations, and no field records.</p>
+<div class="flag">Land cover, wet ground, hollows and drainage are remote-sensing interpretations, not field results. The farm boundary is traced from the farm’s own map, not surveyed.</div>
+<h2>Cite this map</h2>
+<div class="cite">Pocasset Pokanoket Land Trust, AGIKS. 2026. <i>Ocean Hour Farm: pasture, water, ledge and history</i> [interactive map]. Version of November 2026.</div>
+<h2>Data sources</h2>
+<ul class="src">
+<li>Imagery: RIGIS orthophotography, March 2026 (leaf-off) and July 2022 (leaf-on); April 2020 and April 2011 four-band; RI Statewide Planning / RIGIS aerials 1939–1997.</li>
+<li>Lidar: USGS 3DEP point cloud RI_Statewide_1_D22 (2022); USGS 3DEP 1 m elevation model.</li>
+<li>Farm boundary and land units: Ocean Hour Farm interactive farm map (oceanhourfarm.org/the-farm, 2024).</li>
+<li>Water and land: RIGIS ponds, RIDEM wetlands, USFWS National Wetlands Inventory (2014), NRCS SSURGO soils, RIGIS bedrock and glacial geology, USGS Watershed Boundary Dataset, FEMA flood hazard areas (2022), RI Statewide Planning roads exposed to sea-level rise (2100), RIDEM Natural Heritage Areas (January 2026), RIGIS conservation lands (2026), RIDEM tax parcels, RIGIS historic districts and stone walls, E-911 road centerlines (2026), building footprints (2022).</li>
+<li>Leaflet 1.9.4, BSD-2-Clause.</li></ul>`;
+
+/* ---------- start: ?tab= / ?story= on GitHub Pages, #story-<id> / #place-<id> / #about where only a hash passes ---------- */
+let booting=true; function openStory(s){setTab('stories');if(!(booting&&Q.get('panel')==='0'))setPanel(true);const el=document.getElementById('story-'+s.id);
+  if(!(active&&active.s===s))storyOn(s,el.querySelector('.sbtn'),el.querySelector('.sleg'));
+  setTimeout(()=>el.scrollIntoView({block:'start'}),150);}
+function route(){const h=decodeURIComponent((location.hash||'').slice(1));if(!h)return;
+  if(h.startsWith('story-')){const s=STORIES.find(x=>x.id===h.slice(6));if(s)openStory(s);}
+  else if(h.startsWith('place-')){const k=h.slice(6);if(PLACES.find(x=>x[0]===k)){setTab('map');sel.value=k;stats(k);zoomTo(k);}}
+  else if(TABS.includes(h))setTab(h);}
+window.addEventListener('hashchange',route);
+const QT=Q.get('tab');if(QT&&TABS.includes(QT))setTab(QT);
+const QS=Q.get('story'),s0=QS&&STORIES.find(x=>x.id===QS);
+if(s0)openStory(s0);else route();
+booting=false;
+})();
+</script>
+</body>
+</html>
