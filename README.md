@@ -101,4 +101,8 @@ Land cover, wet ground, hollows and drainage are remote-sensing interpretations,
 - History: RI Secretary of State, deed for Aquidneck (State Archives); Pokanoket Tribe, "Aquidneck Island, Ousamequin, and the Problem of Indigenous Borderlands"; Britannica, History of Rhode Island; SAH Archipedia (Hammersmith Farm); Ocean Drive Historic District National Register nomination (City of Newport); The Cultural Landscape Foundation (SVF Foundation; Beacon Hill House); Swissinfo, "The remarkable tale of a Swiss village in Rhode Island"; Jamestown Historical Society; Tufts Now (2012) and Tufts Cummings School; SVF Foundation and Aquidneck Land Trust announcement (2 December 2021); Aquidneck Land Trust property map (2023); Ocean Hour Farm; What'sUpNewp (June 2025); USGS Geolex; Wikipedia (Aquidneck Island, Arthur Curtiss James, SVF Foundation, Ocean Drive Historic District, Brenton Point State Park).
 - Leaflet 1.9.4, BSD-2-Clause (`lib/LEAFLET-LICENSE.txt`).
 
-Code is under the Apache License 2.0 (`LICENSE`). Data layers keep their providers' terms.
+Data layers keep their providers' terms.
+
+## License
+
+© 2026 Pocasset Pokanoket Land Trust. All rights reserved. Prepared for Ocean Hour Farm, Newport, Rhode Island. Embedding is limited to PPLT and Ocean Hour Farm, and nothing here is licensed for reuse without permission. Third-party data and libraries keep their own terms. See [`LICENSE`](LICENSE).
