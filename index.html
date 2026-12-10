@@ -519,6 +519,7 @@ function traceAt(ll,open=true){const E=TRC.dir,W=E.w,H=E.h,dir=trData.dir;let [x
     for(let i=0;i<t;i++){const j=q[i],rr=(j/W)|0,cc=j-rr*W,p=((rr-ra)*w+(cc-ca))*4;px[p]=24;px[p+1]=104;px[p+2]=190;px[p+3]=118;}
     cx.putImageData(im,0,0);cv.style.imageRendering='pixelated';
     L.svgOverlay(cv,[m2ll(E.x0+ca*E.cell,E.y1-(rb+1)*E.cell),m2ll(E.x0+(cb+1)*E.cell,E.y1-ra*E.cell)],{pane:'pRaster',interactive:false}).addTo(trLay);}
+  const catB=t>1?L.latLngBounds([m2ll(E.x0+ca*E.cell,E.y1-(rb+1)*E.cell),m2ll(E.x0+(cb+1)*E.cell,E.y1-ra*E.cell)]):null;
   L.polyline(lls,{color:'#fff',weight:7,opacity:0.9,interactive:false}).addTo(trLay);
   L.polyline(lls,{color:'#0b57d0',weight:3.4,opacity:1,interactive:false}).addTo(trLay);
   const endLL=lls[lls.length-1];L.circleMarker(endLL,{radius:6,color:'#fff',weight:2,fillColor:edge?'#546e7a':'#c62828',fillOpacity:1,interactive:false}).addTo(trLay);
@@ -533,7 +534,7 @@ function traceAt(ll,open=true){const E=TRC.dir,W=E.w,H=E.h,dir=trData.dir;let [x
   trMk=mk;mk.bindPopup(pp('Water from this spot',lead,[['Ground draining to this spot',acres<0.1?'under 0.1 ac':fmt(acres)+' ac ('+fmt(acres*0.4047)+' ha)'],['Time to the shore (TR-55)',edge?'':mins(tmin)],['Shellfish where it reaches the shore',sf]],'Shading: all the ground that drains here. Lidar surface routing on a 2 m grid; pipes, culverts and storm drains can send water elsewhere.'));if(open)mk.openPopup();
   trStat.textContent=(fu?'On the farm: ':'')+(len<1000?fmt0(Math.round(len/10)*10)+' m':fmt(len/1000)+' km')+' to '+(edge?'the map edge':RWN[rw].replace(/^the /,''))+(tmin!=null&&!edge?', about '+mins(tmin):'')+'; '+(acres<0.1?'under 0.1':fmt(acres))+' ac drain to the spot.';
   MW.traceFrom(q.slice(0,t));
-  return L.latLngBounds(lls).extend(ll);}
+  const bb=L.latLngBounds(lls).extend(ll);if(catB)bb.extend(catB);return bb;}
 function trSet(on){trOn=on;trBtn.setAttribute('aria-pressed',String(on));trBtn.textContent=on?'Tracing: click the map':'Trace the water from a point';map.getContainer().classList.toggle('tracing',on);
   if(on)trLoad().then(()=>{if(trOn&&!trStat.textContent)trStat.textContent='Click anywhere on land.';}).catch(()=>{trStat.textContent='The flow grid did not load.';});}
 trBtn.addEventListener('click',()=>trSet(!trOn));
