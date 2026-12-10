@@ -1,8 +1,10 @@
 # Ocean Hour Farm Map (public version)
 
-Interactive map of Ocean Hour Farm at 152 Harrison Avenue on Newport Neck, Newport, Rhode Island: the main farm south of Harrison Avenue (pastures, pond and the Swiss Village) and the north field across the road. It covers the farm's PPLT-AGIKS land cover from leaf-off lidar and April infrared photos, how its water moves from the fields to the sea (Brenton Cove and Newport Harbor for the main farm, Rhode Island Sound for the north field) at the watershed and flow-path scale, the closed bowl around the pond, flooding at Harrison Avenue's low point, the Aquidneck Land Trust easement, the farm's own land units, wetlands, geology and soils. Twelve stories tie the layers to people and places: Aquidneck before 1638, Brenton's Neck and Hammersmith, Surprise Valley Farm, the years after the Jameses, the SVF Foundation's frozen ark of rare breeds, the 2021 easement and Ocean Hour Farm, the bowl, the farm's watersheds, a storm on the farm, the land cover, the ledge, and the low road.
+Interactive map of Ocean Hour Farm at 152 Harrison Avenue on Newport Neck, Newport, Rhode Island: the main farm south of Harrison Avenue (pastures, pond and the Swiss Village) and the north field across the road. It covers the farm's PPLT-AGIKS land cover from leaf-off lidar and April infrared photos, how its water moves from the fields to the sea (Brenton Cove and Newport Harbor for the main farm, Rhode Island Sound for the north field) at the watershed and flow-path scale, the closed bowl around the pond, flooding at Harrison Avenue's low point, the Aquidneck Land Trust easement, the farm's own land units, wetlands, geology and soils. Thirteen stories tie the layers to people and places: Aquidneck before 1638, Brenton's Neck and Hammersmith, Surprise Valley Farm, the years after the Jameses, the SVF Foundation's frozen ark of rare breeds, the 2021 easement and Ocean Hour Farm, the bowl, the farm's watersheds, a storm on the farm, rain on the farm sped up, the land cover, the ledge, and the low road.
 
 The water layers run from USGS watersheds (HUC 8, 10 and 12) through shore catchments and the farm's own drainage units to a lidar flow-path network with stream order, flow direction, entry and exit points and road crossings. Each flow path, exit and shore point carries its upstream area, slope, water speed, travel time to the shore, time of concentration, 10- and 100-year peak flows and storm runoff. Rasters show travel time to the shore, a wetness index and erosion potential, and a storm table compares runoff from 1-, 10- and 100-year storms with what the pond's bowl can hold. A trace tool follows the water downhill from any point to the shore and shades all the ground that drains to it.
+
+The water also moves on the map. **Show the water moving** sets streaks running over the ground in view, each following the lidar flow paths at TR-55 speeds, sped up (slow sheet flow on the slopes, fast in swales, ditches and gutters). Tracing a point sets all the ground above it flowing into the spot and on to the shore. **Rain on the farm** drops rain on every few square metres of both fields and runs a storm clock, with a chart of the drops reaching the sea: half the main farm's water reaches Brenton Cove within about 22 minutes, and the north field's takes about 2 hours to reach Rhode Island Sound.
 
 The base map is leaf-off RIGIS imagery (March 2026) with July 2022 leaf-on. The 1939, 1951–52, 1962, 1972, 1981 and 1997 aerials, April 2020 and April 2011 infrared and lidar relief cover the farm and its surroundings.
 
@@ -24,10 +26,10 @@ Produced by **PPLT AGIKS**, Pocasset Pokanoket Land Trust.
 | `base/` | Leaf-off / leaf-on base map, overview and tiles | 20 |
 | `detail/` | Sharper leaf-off imagery over the farm | 6 |
 | `hist/` | 1939, 1951–52, 1962, 1972, 1981 and 1997 aerials | 6 |
-| `lidar/` | Lidar relief, land cover, tree height, April 2020 and 2011 infrared, height above the nearest flow path, travel time to the shore, wetness index, and the trace tool's 2 m flow-direction and 4 m time/height grids (PNG) | 10 |
+| `lidar/` | Lidar relief, land cover, tree height, April 2020 and 2011 infrared, height above the nearest flow path, travel time to the shore, wetness index, the trace tool's 2 m flow-direction and 4 m time/height grids, and the 2 m water-speed grid for the moving water (PNG) | 11 |
 | `.nojekyll` | Tells GitHub Pages to serve files as-is | 1 |
 
-About 14 MB in total. Everything loads by relative path except Leaflet 1.9.4, which loads from cdnjs, and Google Fonts (the page falls back to system fonts without them). To bundle Leaflet instead, put `leaflet.js` in `lib/` and point the script tag at `lib/leaflet.js`.
+About 15 MB in total. The flow grids (about 2.2 MB) load only when someone traces or sets the water moving. Everything loads by relative path except Leaflet 1.9.4, which loads from cdnjs, and Google Fonts (the page falls back to system fonts without them). To bundle Leaflet instead, put `leaflet.js` in `lib/` and point the script tag at `lib/leaflet.js`.
 
 ## Put it on GitHub Pages
 
@@ -59,9 +61,12 @@ About 14 MB in total. Everything loads by relative path except Leaflet 1.9.4, wh
 | `story` | Story key | Opens the story, turns on its layers and zooms to it |
 | `tab` | `map`, `stories` | Which panel tab is open |
 | `panel` | `0` closed, `1` open | Side panel state |
-| `trace` | `lat,lon` (for example `41.4693,-71.3415`) | Traces the water from that point and zooms to its path |
+| `trace` | `lat,lon` (for example `41.4693,-71.3415`) | Traces the water from that point, zooms to its path and sets the ground above it flowing in |
+| `animate` | `rain`, `flow` | `rain` runs rain on the farm with its storm clock; `flow` sets the water moving over the view |
 
-Where a host passes only the part of a link after `#` (the claude.ai artifact viewer, for one), `#story-<key>`, `#place-<key>` and `#trace-<lat>,<lon>` do the same jobs.
+Where a host passes only the part of a link after `#` (the claude.ai artifact viewer, for one), `#story-<key>`, `#place-<key>`, `#trace-<lat>,<lon>` and `#animate-rain` / `#animate-flow` do the same jobs.
+
+Visitors whose system asks for reduced motion get no moving water unless they press one of its buttons.
 
 Layer keys:
 
@@ -75,7 +80,7 @@ Layer keys:
 - Geology and soils: `bedrock`, `soils`
 - History: `hist` (story places), `walls` (stone walls), `roads`
 
-Story keys: `homeland`, `brenton`, `surprise`, `after`, `svf`, `easement`, `bowl`, `watersheds`, `storm`, `cover`, `geology`, `lowroad`.
+Story keys: `homeland`, `brenton`, `surprise`, `after`, `svf`, `easement`, `bowl`, `watersheds`, `storm`, `motion`, `cover`, `geology`, `lowroad`.
 
 Examples, appended to your page URL:
 
@@ -84,6 +89,8 @@ Examples, appended to your page URL:
 - `?story=storm&panel=0` shows travel time to the shore, the flow paths, the farm's exits and entries and the road crossings.
 - `?place=shed&layers=huc,ocatch,outfalls,route,farm&panel=0` shows the farm's watersheds and where its water reaches the shore.
 - `?trace=41.4693,-71.3415&panel=0` traces the north field's water to Rhode Island Sound.
+- `?animate=rain&panel=0` (or `?story=motion&panel=0`) rains on the farm and times its water to the sea.
+- `?trace=41.46957,-71.33339&panel=0` sets the 62 acres above the main farm's Harrison Avenue crossing flowing in.
 - `?place=farm&layers=farm,units,roads&panel=0` shows the farm's own land units.
 - `?place=low&layers=farm,flood,slr,route,roads&panel=0` shows flooding at Harrison Avenue's low point.
 - `?place=farm&hist=cir2020&layers=farm,ease&panel=0` shows the farm on the April 2020 infrared photo.
@@ -100,7 +107,8 @@ Examples, appended to your page URL:
 - **Peak flows:** Rational method, Q = C·i·A. C by cover and soil group (0.90 paved or roofed; 0.08–0.25 for vegetated ground by soil group; 0.25–0.30 wetlands), i from the Atlas 14 partial-duration intensity at the time of concentration, C × 1.25 for the 100-year storm. Not shown above 200 acres, where the method no longer applies.
 - **Wetness and erosion:** wetness index ln(a / tan β) with the local slope of the lightly smoothed 1 m surface; stream power index a × water-surface slope. Reaches are ranked by their highest stream power: high is the top 15% on the map, moderate the next 35%.
 - **Catchments and points:** shore points draining 2 ha or more, and the catchment of each; farm exits draining at least 0.25 ac of the farm, and the farm ground leaving by each; entries where flow paths of a quarter hectare or more cross onto the farm; road crossings where flow paths of 1 ha or more meet an E-911 road (buffered 3.5 m). Shellfish status and CRMC water type at each shore point come from the nearest classified water.
-- **Trace tool:** the same routing on a 2 m grid (`lidar/trace_dir.png`: flow direction and receiving water), with time to the shore and ground height on a 4 m grid (`lidar/trace_tz.png`). The browser follows the directions to the shore and walks back up them to shade the catchment.
+- **Trace tool:** the same routing on a 2 m grid (`lidar/trace_dir.png`: flow direction and receiving water), with time to the shore and ground height on a 4 m grid (`lidar/trace_tz.png`). The browser follows the directions to the shore and walks back up them to shade the catchment. A click snaps to the strongest flow path within about 8 screen pixels (at least 6 m), the way stream-gauge tools snap a pour point, so a click aimed at a flow line traces that line.
+- **Moving water:** TR-55 water speed for every 2 m cell (`lidar/trace_v.png`, 20 steps per tenfold), from the same sheet-flow and shallow-flow rules on the 2 m routing, with cover classes from the 1 m model; open water is shown moving at 1 m/s. Each streak steps from cell to cell along the flow directions at that speed, so its timing adds up to the TR-55 travel time (on the farm the 2 m grid gives a median of 22 minutes to the shore for the main farm and 116 for the north field, against 22 and 122 at 1 m). The time lapse sets how many seconds of storm time pass each second. Rain on the farm places 3,000 drops (1,500 on phones) at random across both fields and treats every drop as runoff, so its chart shows timing, not volume; in a real storm much of the rain soaks in. Pipes, culverts and storm drains are not in the model.
 - **Harrison Avenue's low point:** lowest lidar ground on the E-911 centerline near the farm, compared with the FEMA base flood elevation (12 ft NAVD88) of the zone that contains it.
 - **Imagery clean-up:** the thin dashed tile seams the 2026 image service draws at overview scale are filled in from the rows either side; nothing else in the photos is altered. On the historic aerials, blank film borders between frames are filled flat grey, and where a year has no coverage (1972, from the south end of the main field down) the modern base map shows through.
 

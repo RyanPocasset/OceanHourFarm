@@ -126,6 +126,26 @@ details.grp[open]>summary::after{content:"–"}
 .mini th:first-child,.mini td:first-child{text-align:left}
 .mini th{font-weight:600;color:var(--muted);font-size:11px;vertical-align:bottom}
 .arw{display:block}
+.flowcv{position:absolute;left:0;top:0;pointer-events:none}
+.anim{background:#fff;color:#1c2620;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.35);padding:8px 10px 9px;width:268px;max-width:calc(100vw - 64px);box-sizing:border-box;font:12px var(--f-body);display:flex;flex-direction:column;gap:6px}
+.anim .ahd{display:flex;align-items:center;gap:6px}
+.anim .ahd b{font:600 13.5px var(--f-display);flex:1;line-height:1.25}
+.anim button{font:600 12px var(--f-body);padding:3px 10px;border-radius:999px;border:1px solid #2b6f99;background:#fff;color:#2b6f99;cursor:pointer}
+.anim button.ax{border:none;font-size:19px;line-height:1;padding:0 4px;color:#5a6a61;border-radius:4px;align-self:flex-start}
+.anim .arow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.anim label{display:flex;gap:4px;align-items:center;color:#5a6a61;white-space:nowrap}
+.anim select{font:12px var(--f-body);padding:1px 2px;border:1px solid #b8c2bb;border-radius:4px;background:#fff;color:#1c2620}
+.anim .aclk{font-weight:600;font-variant-numeric:tabular-nums;line-height:1.35}
+.anim .aclk:empty{display:none}
+.anim canvas{display:block;width:100%;height:70px}
+.anim .hgl{display:flex;gap:8px;flex-wrap:wrap;font-size:10.5px;color:#5a6a61;margin-top:3px}
+.anim .hgl i{display:inline-block;width:9px;height:9px;margin-right:3px;vertical-align:-1px;border-radius:2px}
+.anim .vleg{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#5a6a61}
+.anim .vleg .bar{display:flex;align-items:center;gap:3px;padding:4px 6px;border-radius:4px;background:#24302a}
+.anim .vleg .bar i{display:block;width:20px;border-radius:2px}
+.anim .acap{margin:0;font-size:11px;color:#5a6a61;line-height:1.35}
+.anim .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:820px){.anim{width:250px;padding:7px 9px;gap:4px}.anim .acap{font-size:10.5px}.anim canvas{height:54px}.anim .hgl .hgx{display:none}}
 @media (max-width:820px){
   .app,.app.collapsed{grid-template-columns:1fr}
   aside{position:absolute;z-index:1100;top:0;left:0;bottom:0;width:min(400px,90vw);box-shadow:4px 0 18px rgba(0,0,0,.25)}
@@ -395,7 +415,7 @@ const GROUPS=[
   items:[['lc','Land cover, 1 m',true,lcLeg],
    ['chm','Tree and shrub height (lidar)',false,ramp(['#f7f4ea','#e8e2aa','#bed68c','#78ba6e','#3c965a','#196e4b','#0a4838','#05282d'],'1 m','26 m','13 m')]]},
  {id:'g-water',title:'Water: flow paths',open:true,desc:'The main farm drains north across Harrison Avenue to Brenton Cove; the north field drains south across it, through the marsh valley, to Rhode Island Sound. Click any line or dot for its numbers, or trace the water from any point.',
-  html:`<div class="tool" id="trtool"><div class="row"><button type="button" id="trbtn" aria-pressed="false">Trace the water from a point</button><button type="button" id="trclr" hidden>Clear</button></div><div class="tstat" id="trstat"></div><p>Click the map: the path runs downhill to the shore, and the shading shows all the ground that drains to the spot.</p></div>`,
+  html:`<div class="tool" id="trtool"><div class="row"><button type="button" id="trbtn" aria-pressed="false">Trace the water from a point</button><button type="button" id="trclr" hidden>Clear</button></div><div class="tstat" id="trstat"></div><p>Click the map: the path runs downhill to the shore, the shading shows all the ground that drains to the spot, and the water from that ground flows in.</p><div class="row"><button type="button" id="anflow" aria-pressed="false">Show the water moving</button><button type="button" id="anrain" aria-pressed="false">Rain on the farm</button></div><p>Water rides the lidar flow paths at TR-55 speeds, sped up. “Rain on the farm” times one storm’s runoff to the sea.</p></div>`,
   items:[['route','Routes to the sea',true,[['Pond to Brenton Cove',ln('#c0392b',true)],['North field to the ocean',ln('#8e44ad',true)]]],
    ['reaches','Flow paths by stream order (lidar)',false,[1,2,3,4,5].map(o=>['Order '+o+(o===1?' (a single path)':(o===5?' (the largest)':'')),`<span class="line" style="border-color:${ORDC[o]};border-top-width:${Math.max(2,ORDW[o])}px"></span>`]).concat([['Arrows show the direction from zoom 16.5',`<svg viewBox="0 0 14 14" width="14" height="14"><path d="M7 1.2 11.6 11.2 7 8.7 2.4 11.2Z" fill="#2f7fc1" stroke="#fff"/></svg>`]])],
    ['inout','Where water enters and leaves the farm',false,[['Leaves the farm (size: farm ground draining out)',dt('#0b3d66')],['Runs onto the farm from neighbours',`<span class="dot" style="background:#fff;border-color:#0b3d66"></span>`]]],
@@ -457,9 +477,9 @@ const trBtn=document.getElementById('trbtn'),trClr=document.getElementById('trcl
 const R_=6378137,ll2m=(la,lo)=>[lo*Math.PI/180*R_,Math.log(Math.tan(Math.PI/4+la*Math.PI/360))*R_],m2ll=(x,y)=>[(2*Math.atan(Math.exp(y/R_))-Math.PI/2)*180/Math.PI,x/R_*180/Math.PI];
 const OFF=[null,[-1,0],[-1,1],[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1]];
 let trProm=null;
+const imgData=e=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=e.w;c.height=e.h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);res(x.getImageData(0,0,e.w,e.h).data);}catch(err){rej(err);}};im.onerror=rej;im.src=e.f;});
 function trLoad(){if(trData)return Promise.resolve(trData);if(trProm)return trProm;trStat.textContent='Loading the flow grid…';
-  const get=e=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=e.w;c.height=e.h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);res(x.getImageData(0,0,e.w,e.h).data);}catch(err){rej(err);}};im.onerror=rej;im.src=e.f;});
-  trProm=Promise.all([get(TRC.dir),get(TRC.tz)]).then(([a,b])=>{const n=TRC.dir.w*TRC.dir.h,dir=new Uint8Array(n);for(let i=0;i<n;i++)dir[i]=a[i*4];
+  trProm=Promise.all([imgData(TRC.dir),imgData(TRC.tz)]).then(([a,b])=>{const n=TRC.dir.w*TRC.dir.h,dir=new Uint8Array(n);for(let i=0;i<n;i++)dir[i]=a[i*4];
     const m=TRC.tz.w*TRC.tz.h,t=new Uint8Array(m),z=new Uint8Array(m);for(let i=0;i<m;i++){t[i]=b[i*4];z[i]=b[i*4+1];}
     trData={dir,t,z};trStat.textContent='';return trData;}).catch(e=>{trProm=null;throw e;});return trProm;}
 function dpIdx(P,tol){const n=P.length;if(n<3)return P.map((_,i)=>i);const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const st=[[0,n-1]];
@@ -470,10 +490,21 @@ function dpIdx(P,tol){const n=P.length;if(n<3)return P.map((_,i)=>i);const keep=
 function inFarm(la,lo){let hit=null;D.farm.features.forEach(f=>{const g=f.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
   polys.forEach(rings=>{let ins=false;rings.forEach((ring,ri)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>la)!==(yj>la))&&(lo<(xj-xi)*(la-yi)/(yj-yi)+xi))c=!c;}if(ri===0)ins=c;else if(c)ins=false;});if(ins)hit=f.properties.unit;});});return hit;}
 let trMk=null;
-function traceAt(ll,open=true){const E=TRC.dir,W=E.w,H=E.h,dir=trData.dir;const [x,y]=ll2m(ll.lat,ll.lng);const c0=Math.floor((x-E.x0)/E.cell),r0=Math.floor((E.y1-y)/E.cell);
+// upstream cell counts on the 2 m grid, for snapping a click to the flow path it was aimed at
+function trAcc(){if(trData.acc)return trData.acc;const E=TRC.dir,W=E.w,N=W*E.h,dir=trData.dir,DO=new Int32Array(10);for(let d=1;d<=8;d++)DO[d]=OFF[d][0]*W+OFF[d][1];
+  const deg=new Uint8Array(N),acc=new Uint32Array(N),q=new Int32Array(N);
+  for(let i=0;i<N;i++){const d=dir[i]&15;if(d>=1&&d<=8)deg[i+DO[d]]++;}
+  let t=0,h=0;for(let i=0;i<N;i++)if(deg[i]===0&&(dir[i]&15))q[t++]=i;
+  while(h<t){const i=q[h++];acc[i]++;const d=dir[i]&15;if(d>=1&&d<=8){const j=i+DO[d];acc[j]+=acc[i];if(--deg[j]===0)q[t++]=j;}}
+  return trData.acc=acc;}
+function traceAt(ll,open=true){const E=TRC.dir,W=E.w,H=E.h,dir=trData.dir;let [x,y]=ll2m(ll.lat,ll.lng);let c0=Math.floor((x-E.x0)/E.cell),r0=Math.floor((E.y1-y)/E.cell);
   trLay.clearLayers();trClr.hidden=false;
-  if(r0<0||r0>=H||c0<0||c0>=W){trStat.textContent='That spot is outside the flow model; click nearer the farm.';return;}
-  if((dir[r0*W+c0]&15)===0){trStat.textContent='That spot is open water; click on land.';return;}
+  if(r0<0||r0>=H||c0<0||c0>=W){trStat.textContent='That spot is outside the flow model; click nearer the farm.';MW.traceClear();return;}
+  if((dir[r0*W+c0]&15)===0){trStat.textContent='That spot is open water; click on land.';MW.traceClear();return;}
+  // snap to the strongest flow path within about 8 screen pixels (at least 6 m), as stream-gauge tools snap a pour point
+  {const acc=trAcc(),i0=r0*W+c0,mpp=156543.034*Math.cos(ll.lat*Math.PI/180)/Math.pow(2,map.getZoom()),R=Math.max(3,Math.min(10,Math.round(8*mpp/E.cell_m)));let rs=r0,cs=c0,ba=acc[i0];
+   for(let dr=-R;dr<=R;dr++)for(let dc=-R;dc<=R;dc++){if(dr*dr+dc*dc>R*R)continue;const rr=r0+dr,cc=c0+dc;if(rr<0||cc<0||rr>=H||cc>=W)continue;const j=rr*W+cc;if((dir[j]&15)&&acc[j]>ba){ba=acc[j];rs=rr;cs=cc;}}
+   if(ba>=Math.max(60,5*acc[i0])){r0=rs;c0=cs;const p=m2ll(E.x0+(c0+.5)*E.cell,E.y1-(r0+.5)*E.cell);ll=L.latLng(p[0],p[1]);[x,y]=ll2m(ll.lat,ll.lng);}}
   const path=[[r0,c0]];let r=r0,c=c0,n=0;while(n<400000){const d=dir[r*W+c]&15;if(d===0||d===9)break;const o=OFF[d];r+=o[0];c+=o[1];path.push([r,c]);n++;}
   const rw=dir[r*W+c]>>4,edge=(r===0||c===0||r===H-1||c===W-1),cm=E.cell_m;
   const P=path.map(([a,b])=>[b*cm,-a*cm]),keep=dpIdx(P,3);let len=0;for(let i=1;i<keep.length;i++)len+=Math.hypot(P[keep[i]][0]-P[keep[i-1]][0],P[keep[i]][1]-P[keep[i-1]][1]);
@@ -501,14 +532,160 @@ function traceAt(ll,open=true){const E=TRC.dir,W=E.w,H=E.h,dir=trData.dir;const 
   const mk=L.circleMarker(ll,{radius:6.5,color:'#fff',weight:2,fillColor:'#0b57d0',fillOpacity:1}).addTo(trLay);
   trMk=mk;mk.bindPopup(pp('Water from this spot',lead,[['Ground draining to this spot',acres<0.1?'under 0.1 ac':fmt(acres)+' ac ('+fmt(acres*0.4047)+' ha)'],['Time to the shore (TR-55)',edge?'':mins(tmin)],['Shellfish where it reaches the shore',sf]],'Shading: all the ground that drains here. Lidar surface routing on a 2 m grid; pipes, culverts and storm drains can send water elsewhere.'));if(open)mk.openPopup();
   trStat.textContent=(fu?'On the farm: ':'')+(len<1000?fmt0(Math.round(len/10)*10)+' m':fmt(len/1000)+' km')+' to '+(edge?'the map edge':RWN[rw].replace(/^the /,''))+(tmin!=null&&!edge?', about '+mins(tmin):'')+'; '+(acres<0.1?'under 0.1':fmt(acres))+' ac drain to the spot.';
+  MW.traceFrom(q.slice(0,t));
   return L.latLngBounds(lls).extend(ll);}
 function trSet(on){trOn=on;trBtn.setAttribute('aria-pressed',String(on));trBtn.textContent=on?'Tracing: click the map':'Trace the water from a point';map.getContainer().classList.toggle('tracing',on);
   if(on)trLoad().then(()=>{if(trOn&&!trStat.textContent)trStat.textContent='Click anywhere on land.';}).catch(()=>{trStat.textContent='The flow grid did not load.';});}
 trBtn.addEventListener('click',()=>trSet(!trOn));
-trClr.addEventListener('click',()=>{trLay.clearLayers();trClr.hidden=true;trStat.textContent=trOn?'Click anywhere on land.':'';});
+trClr.addEventListener('click',()=>{trLay.clearLayers();trClr.hidden=true;trStat.textContent=trOn?'Click anywhere on land.':'';MW.traceClear();});
 map.on('click',e=>{if(!trOn)return;map.closePopup();trLoad().then(()=>traceAt(e.latlng));});
+// while tracing, a click on a mapped feature traces from that spot instead of opening the feature's popup
+map.on('popupopen',e=>{if(!trOn||e.popup._source===trMk)return;const ll=e.popup.getLatLng();map.closePopup(e.popup);if(ll)trLoad().then(()=>traceAt(ll));});
 function traceParam(v,fit){const m=/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(v||'');if(!m)return;const ll=L.latLng(+m[1],+m[2]);
   trSet(true);trLoad().then(()=>{const b=traceAt(ll,!fit);if(fit&&b){map.once('moveend',()=>{if(trMk)trMk.openPopup();});map.fitBounds(b.pad(0.15),{maxZoom:17.5,paddingTopLeft:[20,170]});}});}
+/* ---------- moving water: particles ride the 2 m flow directions at TR-55 speeds ---------- */
+const MW=(()=>{
+  const AV=TRC.v,VT=new Float32Array(256);for(let c=1;c<256;c++)VT[c]=AV.v0*Math.pow(10,(c-1)/AV.per_decade);
+  const RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches,narrow=()=>window.matchMedia('(max-width:820px)').matches;
+  let vel=null,vProm=null;
+  const load=()=>{if(vel&&trData)return Promise.resolve(vel);if(vProm)return vProm;
+    vProm=Promise.all([trLoad(),imgData(AV)]).then(([,a])=>{const n=AV.w*AV.h,v=new Uint8Array(n);for(let i=0;i<n;i++)v[i]=a[i*4];vel=v;return v;}).catch(e=>{vProm=null;throw e;});return vProm;};
+  map.createPane('pFlow');const pane=map.getPane('pFlow');pane.style.zIndex=450;pane.style.pointerEvents='none';
+  const cv=L.DomUtil.create('canvas','flowcv',pane),cx=cv.getContext('2d');cv.style.visibility='hidden';
+  const NMAX=4000,PC=new Int32Array(NMAX),PF=new Float32Array(NMAX),PL=new Float32Array(NMAX),PU=new Uint8Array(NMAX),PA=new Uint8Array(NMAX),PX=new Float32Array(NMAX),PY=new Float32Array(NMAX);
+  const TLS=[30,60,120,300,600,1200],TLN={30:'1 s = 30 s',60:'1 s = 1 min',120:'1 s = 2 min',300:'1 s = 5 min',600:'1 s = 10 min',1200:'1 s = 20 min'};
+  const PAL={bright:['rgba(185,215,255,.8)','#7cbcff','#3fd6ff','#bdf5ff','#ffffff'],dark:['rgba(40,90,170,.6)','#2a6fd1','#0b57b0','#083f88','#03224f']},LW=[1.3,1.5,1.8,2.2,2.6];
+  const TITLE={flow:'Water moving over the ground',trace:'Water running to the traced spot',rain:'Rain on the farm, sped up'};
+  const CAPS={rain:'Every drop treated as runoff, at TR-55 speeds on the 2022 lidar; pipes and culverts not modelled.',trace:'Water from the shaded ground, at TR-55 speeds on the lidar; pipes and culverts not modelled.',flow:'Streaks follow the lidar flow paths at TR-55 speeds; pipes and culverts not modelled.'};
+  const CAP=(m,n)=>narrow()?CAPS[m]:m==='rain'?'One drop for every '+fmt0(Math.round(FS.farm_ac*4046.86/Math.max(n||1,1)))+' m² of the farm, all of it treated as runoff (in a real storm much soaks in), moving at TR-55 speeds over the 2022 lidar. Pipes, culverts and storm drains are not in the model.'
+    :m==='trace'?'Water from all the shaded ground running to the spot and on to the shore, at TR-55 speeds on the 2 m lidar flow paths. Pipes and culverts are not in the model.'
+    :'Each streak follows the 2 m lidar flow paths at TR-55 speeds: slow sheet flow on the slopes, faster in swales, ditches and gutters. Pipes and culverts are not in the model.';
+  let A=null,cur=null,raf=0,last=0,tok=0,FW=0,FH=0,G=null,zooming=false,want=false,src=null;
+  const clock=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'');};
+  const tick=t=>{const h=Math.floor(t/3600),m=Math.round(t%3600/60);return t===0?'0':h?(m?h+'h'+m:h+'h'):m+'m';};
+  const ctl=L.control({position:'bottomleft'});let card=null;
+  ctl.onAdd=()=>{const d=L.DomUtil.create('div','anim');d.setAttribute('role','region');d.setAttribute('aria-label','Moving water');
+    d.innerHTML=`<div class="ahd"><b id="an-t"></b><button type="button" class="ax" id="an-x" aria-label="Stop the moving water" title="Stop">×</button></div><div class="aclk" id="an-clk"></div><div id="an-hgw" hidden><canvas id="an-hg" role="img" aria-label="Chart of the drops reaching the sea over time"></canvas><div class="hgl"><span><i style="background:#2b7bba"></i>Main farm</span><span><i style="background:#8e44ad"></i>North field</span><span class="hgx">drops reaching the sea, per 2 min</span></div></div><div class="vleg"><span>Slow</span><span class="bar" id="an-bar">${[0,1,2,3,4].map(()=>'<i></i>').join('')}</span><span>Fast</span></div><div class="arow"><button type="button" id="an-pp">Pause</button><button type="button" id="an-re" hidden>Rain again</button><label>Time lapse <select id="an-tl">${TLS.map(t=>`<option value="${t}">${TLN[t]}</option>`).join('')}</select></label></div><p class="acap" id="an-cap"></p><div class="sr" aria-live="polite" id="an-live"></div>`;
+    L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
+    d.querySelector('#an-x').addEventListener('click',()=>{want=false;stop();});
+    d.querySelector('#an-pp').addEventListener('click',e=>{if(!A)return;A.paused=!A.paused;e.target.textContent=A.paused?'Play':'Pause';});
+    d.querySelector('#an-re').addEventListener('click',()=>start('rain'));
+    d.querySelector('#an-tl').addEventListener('change',e=>{if(A){A.tl=+e.target.value;A.tlSet=true;}});
+    card=d;return d;};
+  ctl.onRemove=()=>{card=null;};
+  const $=id=>card?card.querySelector('#'+id):null;
+  function palette(){if(curBase!=='none')return 'bright';const m=/(\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(map.getContainer()).backgroundColor);return m&&(+m[1]+ +m[2]+ +m[3])>380?'dark':'bright';}
+  function legend(){const bar=$('an-bar');if(!bar||!A||bar.dataset.p===A.pal)return;bar.dataset.p=A.pal;const p=PAL[A.pal];bar.style.background=A.pal==='bright'?'#24302a':'#e9ede7';[...bar.children].forEach((i,b)=>{i.style.background=p[b];i.style.height=(LW[b]+1.6).toFixed(1)+'px';});}
+  function setTL(t){A.tl=t;const s=$('an-tl');if(s)s.value=String(t);}
+  function autoTL(){const w=80*A.mpp;return TLS.reduce((b,t)=>Math.abs(Math.log(t/w))<Math.abs(Math.log(b/w))?t:b,TLS[0]);}
+  function reset(){if(!A)return;const s=map.getSize(),dpr=Math.min(window.devicePixelRatio||1,2);FW=s.x;FH=s.y;
+    cv.width=Math.round(FW*dpr);cv.height=Math.round(FH*dpr);cv.style.width=FW+'px';cv.style.height=FH+'px';
+    L.DomUtil.setPosition(cv,map.containerPointToLayerPoint([0,0]));cx.setTransform(dpr,0,0,dpr,0,0);cx.lineCap='round';cx.lineJoin='round';
+    const E=TRC.dir,a=map.latLngToContainerPoint(m2ll(E.x0,E.y1)),b=map.latLngToContainerPoint(m2ll(E.x0+E.w*E.cell,E.y1-E.h*E.cell));
+    G={ax:a.x,ay:a.y,sx:(b.x-a.x)/E.w,sy:(b.y-a.y)/E.h};A.mpp=E.cell_m/G.sx;A.pal=palette();legend();
+    if(!A.tlSet)setTL(autoTL());
+    for(let k=0;k<A.n;k++){if(!PA[k])continue;pos(k);if(A.mode==='flow'&&(PX[k]<-40||PY[k]<-40||PX[k]>FW+40||PY[k]>FH+40))spawn(k,true);}
+    cv.style.visibility='visible';}
+  function pos(k){const W=TRC.dir.w,i=PC[k],r=(i/W)|0,c=i-r*W,d=trData.dir[i]&15;let rr=r+.5,cc=c+.5;if(d>=1&&d<=8){const o=OFF[d],f=PF[k];rr+=o[0]*f;cc+=o[1]*f;}PX[k]=G.ax+cc*G.sx;PY[k]=G.ay+rr*G.sy;}
+  // move particle k on for ts seconds of storm time; 0 still on land, 1 reached the sea, 2 left the mapped area
+  function adv(k,ts){const dir=trData.dir,E=TRC.dir,W=E.w,H=E.h,cm=E.cell_m;let i=PC[k],f=PF[k],n=0;
+    while(n++<800){const d=dir[i]&15;
+      if(d===0||d===9){PC[k]=i;PF[k]=0;if(d===0)return 1;const r=(i/W)|0,c=i-r*W;return (r===0||c===0||r===H-1||c===W-1)?2:1;}
+      const v=VT[vel[i]]||0.01,Lg=(d&1)?cm:cm*1.41421,need=(1-f)*Lg/v;
+      if(ts<need){f+=ts*v/Lg;break;}
+      ts-=need;const o=OFF[d];i+=o[0]*W+o[1];f=0;}
+    PC[k]=i;PF[k]=f;return 0;}
+  function landAt(px,py){const E=TRC.dir,c=Math.floor((px-G.ax)/G.sx),r=Math.floor((py-G.ay)/G.sy);if(r<0||c<0||r>=E.h||c>=E.w)return -1;const i=r*E.w+c,d=trData.dir[i]&15;return d>=1&&d<=9?i:-1;}
+  function tsea(i){const W=TRC.dir.w,r=(i/W)|0,c=i-r*W,v=trData.t[(r>>1)*TRC.tz.w+(c>>1)];return v?Math.pow(10,v/40)-1:0;}
+  function spawn(k,warm){let i=-1;
+    if(A.mode==='flow'){for(let t=0;t<40&&i<0;t++)i=landAt(Math.random()*FW,Math.random()*FH);PL[k]=3+Math.random()*7;}
+    else if(A.mode==='trace'&&A.src&&A.src.length)i=A.src[(Math.random()*A.src.length)|0];
+    if(i<0){PA[k]=0;return;}
+    PC[k]=i;PF[k]=Math.random();PA[k]=1;
+    if(warm){const t=A.mode==='trace'?Math.random()*tsea(i)*60:Math.random()*4*A.tl;if(adv(k,t)){PC[k]=i;PF[k]=0;}}
+    pos(k);}
+  function drops(n){const b=L.geoJSON(D.farm).getBounds(),s=b.getSouth(),w=b.getWest(),dn=b.getNorth()-s,de=b.getEast()-w,E=TRC.dir;let k=0,g=0;
+    while(k<n&&g++<n*80){const la=s+Math.random()*dn,lo=w+Math.random()*de,u=inFarm(la,lo);if(!u)continue;
+      const [x,y]=ll2m(la,lo),c=Math.floor((x-E.x0)/E.cell),r=Math.floor((E.y1-y)/E.cell),i=r*E.w+c,d=trData.dir[i]&15;if(d<1||d>9)continue;
+      PC[k]=i;PF[k]=0;PA[k]=1;PU[k]=u==='north'?2:1;pos(k);k++;}
+    return k;}
+  function frame(now){raf=0;if(!A)return;
+    if(A.done&&now-A.endT>3500){cx.clearRect(0,0,FW,FH);return;}
+    raf=requestAnimationFrame(frame);
+    let dt=(now-last)/1000;last=now;if(A.paused||zooming||!G||dt<=0)return;if(dt>0.1)dt=0.1;
+    cx.globalCompositeOperation='destination-in';cx.fillStyle='rgba(0,0,0,'+Math.pow(0.9,dt*60).toFixed(3)+')';cx.fillRect(0,0,FW,FH);cx.globalCompositeOperation='source-over';
+    if(A.done)return;
+    const ts=dt*A.tl,rain=A.mode==='rain',flow=A.mode==='flow',pb=[new Path2D(),new Path2D(),new Path2D(),new Path2D(),new Path2D()],hit=new Path2D();
+    if(rain)A.clock+=ts;
+    for(let k=0;k<A.n;k++){
+      if(!PA[k]){if(flow&&Math.random()<0.05)spawn(k,false);continue;}
+      const x0=PX[k],y0=PY[k],st=adv(k,ts);pos(k);
+      const v=VT[vel[PC[k]]],b=v<0.1?0:v<0.3?1:v<0.7?2:v<1.5?3:4;pb[b].moveTo(x0,y0);pb[b].lineTo(PX[k],PY[k]);
+      if(st){if(st===1){hit.moveTo(PX[k]+2.4,PY[k]);hit.arc(PX[k],PY[k],2.4,0,6.2832);}
+        if(rain){PA[k]=0;A.arr.push(A.clock,PU[k],trData.dir[PC[k]]>>4,st);A.left--;}else spawn(k,false);
+        continue;}
+      if(flow){PL[k]-=dt;if(PL[k]<=0)spawn(k,false);}}
+    const pal=PAL[A.pal];cx.strokeStyle=A.pal==='bright'?'rgba(6,22,38,.42)':'rgba(255,255,255,.5)';for(let b=1;b<5;b++){cx.lineWidth=LW[b]+2;cx.stroke(pb[b]);}for(let b=0;b<5;b++){cx.strokeStyle=pal[b];cx.lineWidth=LW[b];cx.stroke(pb[b]);}
+    cx.fillStyle=pal[4];cx.fill(hit);
+    if(rain&&(A.left<=0||A.clock>6*3600)){A.done=true;A.endT=now;const re=$('an-re'),pp=$('an-pp');if(re)re.hidden=false;if(pp)pp.hidden=true;hud();return;}
+    if(now-A.hudT>250){A.hudT=now;hud();}}
+  function summary(){const by={1:[],2:[]},rw={1:{},2:{}};let tmax=0,off=0;
+    for(let j=0;j<A.arr.length;j+=4){const t=A.arr[j],u=A.arr[j+1],r=A.arr[j+2];by[u].push(t);if(t>tmax)tmax=t;if(A.arr[j+3]===1)rw[u][r]=(rw[u][r]||0)+1;else off++;}
+    const med=a=>{const s=a.slice().sort((x,y)=>x-y);return s[(s.length-1)>>1];};
+    const where=o=>{const e=Object.entries(o).sort((x,y)=>y[1]-x[1]),t=e.reduce((a,x)=>a+x[1],0);return e.filter((x,i)=>i===0||x[1]>=0.1*t).map(x=>RWN[x[0]].replace(/^the /,'')).join(' and ');};
+    const part=(u,nm)=>by[u].length?'half the '+nm+'’s by '+clock(med(by[u]))+(Object.keys(rw[u]).length?', to '+where(rw[u]):''):'';
+    const n=A.arr.length/4;
+    return (n<A.n?Math.round(100*n/A.n)+'% of the drops reached the sea in '+clock(A.clock):(off?'All the drops left the farm’s ground within ':'Every drop reached the sea within ')+clock(tmax))+': '+[part(1,'main farm'),part(2,'north field')].filter(Boolean).join('; ')+'.';}
+  function hud(){if(!A||!card)return;A.pal=palette();legend();
+    if(A.mode!=='rain')return;const c=$('an-clk');
+    if(A.done){const t=summary();c.textContent=t;const lv=$('an-live');if(lv&&!lv.textContent)lv.textContent=t;}
+    else c.textContent=clock(A.clock)+' after the rain · '+Math.round(100*A.arr.length/4/Math.max(A.n,1))+'% at the sea';
+    chart();}
+  function chart(){const c=$('an-hg');if(!c)return;const dpr=Math.min(window.devicePixelRatio||1,2),w=c.clientWidth||248,h=c.clientHeight||70;
+    if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+    const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+    let tmax=0;for(let j=0;j<A.arr.length;j+=4)if(A.arr[j]>tmax)tmax=A.arr[j];
+    const X=Math.max(9000,Math.ceil(Math.max(A.clock,tmax)/1800)*1800),BIN=120,nb=Math.ceil(X/BIN),m=new Float32Array(nb),q=new Float32Array(nb);
+    for(let j=0;j<A.arr.length;j+=4){const b=Math.min(nb-1,(A.arr[j]/BIN)|0);if(A.arr[j+1]===2)q[b]++;else m[b]++;}
+    let ym=1;for(let b=0;b<nb;b++)ym=Math.max(ym,m[b]+q[b]);
+    const H0=h-14,bw=w/nb;
+    for(let b=0;b<nb;b++){const hm=m[b]/ym*(H0-3),hq=q[b]/ym*(H0-3),bx=b*bw,ww=Math.max(1,bw-0.5);if(hm){g.fillStyle='#2b7bba';g.fillRect(bx,H0-hm,ww,hm);}if(hq){g.fillStyle='#8e44ad';g.fillRect(bx,H0-hm-hq,ww,hq);}}
+    g.fillStyle='#9aa79f';g.fillRect(0,H0,w,1);g.fillStyle='#5a6a61';g.font='10px system-ui,-apple-system,sans-serif';g.textBaseline='top';
+    for(let t=0;t<=X;t+=1800){const x=t/X*w;g.fillRect(Math.min(w-1,Math.round(x)),H0,1,3);g.textAlign=t===0?'left':(t>=X?'right':'center');g.fillText(tick(t),x,H0+4);}
+    if(!A.done){g.fillStyle='#c62828';g.fillRect(Math.min(w-1.5,A.clock/X*w),0,1.5,H0);}}
+  function btns(m){const f=document.getElementById('anflow'),r=document.getElementById('anrain'),on=m==='flow'||m==='trace';
+    if(f){f.setAttribute('aria-pressed',String(on));f.textContent=on?'Stop the moving water':'Show the water moving';}
+    if(r){r.setAttribute('aria-pressed',String(m==='rain'));r.textContent=m==='rain'?'Stop the rain':'Rain on the farm';}}
+  function start(mode,o={}){const t=++tok;cur=mode;A=null;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);
+    if(!card)ctl.addTo(map);
+    $('an-t').textContent=TITLE[mode];$('an-clk').textContent='Loading the flow grid…';$('an-hgw').hidden=mode!=='rain';$('an-re').hidden=true;
+    const pp=$('an-pp');pp.hidden=false;pp.textContent='Pause';$('an-cap').textContent=CAP(mode);$('an-live').textContent='';btns(mode);
+    load().then(()=>{if(t!==tok)return;
+      A={mode,tl:120,tlSet:false,n:0,paused:false,clock:0,arr:[],left:0,hudT:0,src:o.src||null,done:false,endT:0,pal:'bright',mpp:2};
+      if(mode==='rain')A.tlSet=true;
+      reset();setTL(A.tl);
+      if(mode==='rain'){A.n=drops(narrow()?1500:3000);A.left=A.n;$('an-cap').textContent=CAP('rain',A.n);}
+      else{const top=narrow()?1300:2600;A.n=mode==='trace'?Math.max(60,Math.min(top,Math.round(0.15*A.src.length))):top;for(let k=0;k<A.n;k++)spawn(k,true);}
+      for(let k=A.n;k<NMAX;k++)PA[k]=0;
+      $('an-clk').textContent='';hud();last=performance.now();if(!raf)raf=requestAnimationFrame(frame);
+    }).catch(()=>{if(t===tok){const c=$('an-clk');if(c)c.textContent='The flow grid did not load.';}});}
+  function stop(){tok++;A=null;cur=null;if(raf){cancelAnimationFrame(raf);raf=0;}cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cv.style.visibility='hidden';if(card)ctl.remove();btns(null);}
+  function rainView(){const b=L.geoJSON(D.farm).getBounds();D.outfalls.features.forEach(f=>{if(f.properties.farm>0)b.extend([f.geometry.coordinates[1],f.geometry.coordinates[0]]);});
+    map.fitBounds(b.pad(0.05),{paddingTopLeft:[12,12],paddingBottomRight:[12,narrow()?300:170]});}
+  map.on('zoomstart',()=>{zooming=true;cv.style.visibility='hidden';});
+  map.on('zoomend',()=>{zooming=false;});
+  map.on('moveend resize',()=>{if(A)reset();});
+  return {
+    start,
+    stopIf:m=>{if(cur===m)stop();},
+    traceFrom:q=>{src=q;if((cur==='rain'&&!(A&&A.done))||(RM&&!cur))return;start('trace',{src:q});},
+    traceClear:()=>{src=null;if(cur==='trace'){want?start('flow'):stop();}},
+    toggleFlow:()=>{if(cur==='flow'||cur==='trace'){want=false;stop();return;}want=true;(src&&trLay.getLayers().length)?start('trace',{src}):start('flow');if(narrow())setPanel(false);},
+    toggleRain:()=>{if(cur==='rain'){stop();return;}rainView();start('rain');if(narrow())setPanel(false);},
+    param:v=>{if(v==='rain'){rainView();start('rain');}else if(v==='flow'){want=true;start('flow');}}
+  };})();
+document.getElementById('anflow').addEventListener('click',MW.toggleFlow);
+document.getElementById('anrain').addEventListener('click',MW.toggleRain);
 document.getElementById('op').addEventListener('input',e=>{OP=e.target.value/100;
   fillKeys.forEach(k=>{if(!LAY[k].eachLayer)return;LAY[k].eachLayer(l=>{if(!l.setStyle)return;
     if(k==='farm')l.setStyle({fillOpacity:Math.min(OP,0.1)});
@@ -601,6 +778,10 @@ const STORIES=[
   body:'<p>NOAA’s Atlas 14 puts a 1-year, 24-hour storm here at '+D.rain.d24['1']+' inches of rain, a 10-year storm at '+D.rain.d24['10']+' inches and a 100-year storm at '+D.rain.d24['100']+'. Working from the farm’s land cover and soils with NRCS curve numbers, a 10-year storm sheds about '+m3(FS.farm_runoff.main['10'].m3)+' of runoff from the main farm’s ground and '+m3(FS.farm_runoff.north['10'].m3)+' from the north field; the rest soaks in or is held on plants and in hollows.</p><p>Water moves off the main farm quickly. At NRCS TR-55 speeds, half of its ground is within about '+mins(FS.tsea_main.median)+' of the shore. The north field’s water takes about '+mins(FS.tsea_north.median)+', most of it spent crossing the flat marsh valley. The biggest flow leaves the main farm at its northeast corner and crosses Harrison Avenue toward the head of Brenton Cove: about '+fmt0(D.xings.features.filter(f=>f.properties.farm&&f.properties.road==='Harrison Ave').reduce((a,f)=>Math.max(a,f.properties.a),0))+' acres drain across the road there, peaking around '+fmt0(D.xings.features.filter(f=>f.properties.farm&&f.properties.road==='Harrison Ave').reduce((a,f)=>f.properties.a>a.a?f.properties:a,{a:0}).q10||0)+' cubic feet per second in a 10-year storm.</p><p>The pond’s bowl is the farm’s big buffer. About '+fmt0(FS.bowl.cat_ac)+' acres drain into it, and a 10-year storm’s runoff would fill about '+fmt0(100*FS.bowl.v10/FS.bowl.cap_m3)+'% of the roughly '+fmt0(Math.round(FS.bowl.cap_m3/1000)*1000)+' m³ it holds below its rim, a 100-year storm’s about '+fmt0(100*FS.bowl.v100/FS.bowl.cap_m3)+'%, even with the farm’s old drainage pipe shut. Switch on travel time under Water: flow mechanics, or trace the water from any point.</p>',
   show:{hide:['lc'],fit:[[41.4645,-71.3440],[41.4715,-71.3305]],layers:['ttime','reaches','inout','xings','farm']},
   src:[['NOAA Atlas 14 precipitation frequency estimates (PFDS)','https://hdsc.nws.noaa.gov/pfds/'],['Urban Hydrology for Small Watersheds, TR-55, June 1986 (USDA Soil Conservation Service, via GovInfo)','https://www.govinfo.gov/content/pkg/CZIC-gb980-u73-1986/html/CZIC-gb980-u73-1986.htm'],['RIGIS land use and land cover 2020; NRCS SSURGO soils','https://www.rigis.org/'],['USGS 3DEP lidar','https://www.usgs.gov/3d-elevation-program']]},
+ {id:'motion',kind:'eco',era:'Now',title:'Rain on the farm, sped up',
+  body:'<p>“Show on map” drops rain on every few square metres of the farm and lets it run downhill the way the lidar says it would, at the NRCS TR-55 speeds for sheet flow and shallow channels. The clock counts storm time; the chart counts the drops as they reach the sea.</p><p>The two fields answer on different clocks. Half of the main farm’s water reaches Brenton Cove and Newport Harbor within about '+mins(FS.tsea_main.median)+'. The north field’s takes about '+mins(FS.tsea_north.median)+', most of it spent creeping across the flat marsh valley before it reaches Rhode Island Sound at the Ocean Drive shore. On the Map tab, “Show the water moving” does the same for any view, and tracing a point sets all the ground above it flowing in.</p><p>Every drop here is treated as runoff; in a real storm much of the rain soaks in (“A storm on the farm” has the volumes), and pipes, culverts and storm drains can carry water faster or elsewhere.</p>',
+  show:{anim:'rain',layers:['outfalls'],fit:[[41.452,-71.345],[41.480,-71.325]]},
+  src:[['Urban Hydrology for Small Watersheds, TR-55, June 1986 (USDA Soil Conservation Service, via GovInfo)','https://www.govinfo.gov/content/pkg/CZIC-gb980-u73-1986/html/CZIC-gb980-u73-1986.htm'],['USGS 3DEP lidar','https://www.usgs.gov/3d-elevation-program']]},
  {id:'cover',kind:'eco',era:'Now',title:'What grows here',
   body:'<p>On the 2022 lidar and the April 2020 and 2011 infrared photos, about '+fmt0(LCA['Pasture, meadow and lawn'])+' of the farm’s '+fmt0(S.farm_ac)+' acres are open pasture, meadow and lawn, and another '+fmt(LCA['Wet meadow and marsh'])+' are wet meadow and marsh. Trees cover about '+fmt(LCA['Evergreen trees']+LCA['Deciduous trees, dry ground']+LCA['Deciduous trees, wet ground'])+' acres, almost all deciduous, and shrubs and thickets about '+fmt(LCA['Shrub and thicket']+LCA['Shrub swamp'])+'. Buildings, drives, paths, paved ground and bare rock make up most of the rest.</p><p>About '+fmt(S.wet_ac)+' acres are wet ground: mapped wetlands, hydric soils, and the deeper floors of lidar hollows. Ocean Hour Farm’s own map puts its wetlands and habitat buffer on much the same ground. The tallest trees on the farm stand about '+fmt0(U('main').hmax)+' m. In the aerial photos the main field has been open since at least 1939.</p>',
   show:{fit:[[41.4645,-71.3440],[41.4715,-71.3305]],layers:['lc','farm']},
@@ -629,8 +810,8 @@ function storyOn(s,btn,leg){if(active)storyOff();const added=[],hidden=[];
   const prevHist=s.show.hist&&s.show.hist!==curHist?curHist:null;if(s.show.hist)setHist(s.show.hist);
   active={s,btn,leg,added,hidden,prevHist};btn.textContent='Hide from map';btn.setAttribute('aria-pressed','true');
   const lk=(s.show.layers||[]).filter(k=>STORY_LEG[k]);if(lk.length){leg.innerHTML=lk.map(k=>STORY_LEG[k].map(([t,v])=>/class="ramp"/.test(v)?v+t:v+`<span>${t}</span>`).join('')).join('');leg.hidden=false;}
-  restack();lab();map.fitBounds(s.show.fit,{padding:[20,20]});if(window.matchMedia('(max-width:820px)').matches)setPanel(false);}
-function storyOff(){if(!active)return;const {btn,leg,added,hidden,prevHist}=active;
+  restack();lab();if(s.show.anim)MW.param(s.show.anim);else map.fitBounds(s.show.fit,{padding:[20,20]});if(window.matchMedia('(max-width:820px)').matches)setPanel(false);}
+function storyOff(){if(!active)return;const {btn,leg,added,hidden,prevHist}=active;if(active.s.show.anim)MW.stopIf(active.s.show.anim);
   added.forEach(k=>{if(checks[k])checks[k].checked=false;rem(k);});
   hidden.forEach(k=>{if(checks[k])checks[k].checked=true;add(k);});if(prevHist!==null)setHist(prevHist);
   btn.textContent='Show on map';btn.setAttribute('aria-pressed','false');leg.hidden=true;leg.innerHTML='';active=null;restack();lab();}
@@ -645,12 +826,14 @@ function route(){const h=decodeURIComponent((location.hash||'').slice(1));if(!h)
   if(h.startsWith('story-')){const s=STORIES.find(x=>x.id===h.slice(6));if(s)openStory(s);}
   else if(h.startsWith('place-')){const k=h.slice(6);if(PLACES.find(x=>x[0]===k)){setTab('map');sel.value=k;stats(k);zoomTo(k);}}
   else if(h.startsWith('trace-'))traceParam(h.slice(6),true);
+  else if(h.startsWith('animate-')){setTab('map');MW.param(h.slice(8));}
   else if(TABS.includes(h))setTab(h);}
 window.addEventListener('hashchange',route);
 const QT=Q.get('tab');if(QT&&TABS.includes(QT))setTab(QT);
 const QS=Q.get('story'),s0=QS&&STORIES.find(x=>x.id===QS);
 if(s0)openStory(s0);else route();
 if(Q.get('trace'))traceParam(Q.get('trace'),true);
+if(Q.get('animate'))MW.param(Q.get('animate'));
 booting=false;
 })();
 </script>
