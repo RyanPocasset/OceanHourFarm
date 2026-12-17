@@ -94,7 +94,7 @@ details.grp[open]>summary::after{content:"–"}
 #map{height:100%;background:var(--mapbg)}
 #mapwrap{position:relative;height:100%;min-width:0}
 .maptools{position:absolute;top:10px;left:52px;z-index:1200;display:flex;gap:6px}
-.maptools button{font:600 12.5px var(--f-body);padding:6px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.3);background:#fff;color:#1c2620;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.maptools button,.maptools a{font:600 12.5px var(--f-body);text-decoration:none;display:inline-flex;align-items:center;padding:6px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.3);background:#fff;color:#1c2620;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .app.collapsed{grid-template-columns:1fr}
 .app.collapsed aside{display:none}
 .leaflet-container{font:13px var(--f-body);background:var(--mapbg)}
@@ -197,7 +197,7 @@ details.grp[open]>summary::after{content:"–"}
   </div>
 
 </aside>
-<div id="mapwrap"><div id="map" role="region" aria-label="Map of Ocean Hour Farm, Newport Neck"></div><div class="maptools"><button id="tgl" type="button" aria-controls="side" aria-expanded="true">Hide panel</button></div></div>
+<div id="mapwrap"><div id="map" role="region" aria-label="Map of Ocean Hour Farm, Newport Neck"></div><div class="maptools"><button id="tgl" type="button" aria-controls="side" aria-expanded="true">Hide panel</button><a id="to3d" href="3d/index.html" title="Open the farm in 3D (PPLT AGIKS-psi lidar model) at this spot">3D</a></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="data.js"></script>
@@ -733,7 +733,11 @@ function zoomTo(k){const p=PLACES.find(x=>x[0]===k);if(p)map.fitBounds(p[2],{pad
 sel.addEventListener('change',()=>{stats(sel.value);zoomTo(sel.value);});
 const qp=(Q.get('place')||'').toLowerCase();
 const p0=PLACES.find(x=>x[0]===qp);
-if(p0){sel.value=p0[0];stats(p0[0]);zoomTo(p0[0]);}else{map.fitBounds(PLACES[0][2],{padding:[24,24]});stats('farm');}
+function parseAt(v){const a=String(v||'').split(',').map(Number);if(a.length<2||!isFinite(a[0])||!isFinite(a[1])||Math.abs(a[0])>90||Math.abs(a[1])>180)return null;return [a[0],a[1],isFinite(a[2])&&a.length>2?Math.max(13,Math.min(20.5,a[2])):18];}
+const AT=parseAt(Q.get('at')||((location.hash||'').startsWith('#at-')?decodeURIComponent(location.hash.slice(4)):''));
+if(p0){sel.value=p0[0];stats(p0[0]);zoomTo(p0[0]);}else if(AT){map.setView([AT[0],AT[1]],AT[2]);stats('farm');}else{map.fitBounds(PLACES[0][2],{padding:[24,24]});stats('farm');}
+const to3d=document.getElementById('to3d');function upd3d(){const c=map.getCenter();to3d.href='3d/index.html?at='+c.lat.toFixed(6)+','+c.lng.toFixed(6)+','+(Math.round(map.getZoom()*4)/4);}
+map.on('moveend',upd3d);upd3d();
 refreshBase();
 const plabels=L.layerGroup();D.parcels.features.forEach(f=>{const o=f.properties;plabels.addLayer(L.marker([o.ly,o.lx],{interactive:false,keyboard:false,icon:L.divIcon({className:'plabel',html:esc(o.pl),iconSize:null})}));});
 const hlabels=L.layerGroup();D.hist_pts.features.forEach(f=>{const c=f.geometry.coordinates;hlabels.addLayer(L.marker([c[1],c[0]],{interactive:false,keyboard:false,icon:L.divIcon({className:'hlabel',html:'&nbsp;&nbsp;&nbsp;'+esc(f.properties.name),iconSize:null})}));});
@@ -828,6 +832,7 @@ function route(){const h=decodeURIComponent((location.hash||'').slice(1));if(!h)
   else if(h.startsWith('place-')){const k=h.slice(6);if(PLACES.find(x=>x[0]===k)){setTab('map');sel.value=k;stats(k);zoomTo(k);}}
   else if(h.startsWith('trace-'))traceParam(h.slice(6),true);
   else if(h.startsWith('animate-')){setTab('map');MW.param(h.slice(8));}
+  else if(h.startsWith('at-')){const a=parseAt(h.slice(3));if(a){setTab('map');map.setView([a[0],a[1]],a[2]);}}
   else if(TABS.includes(h))setTab(h);}
 window.addEventListener('hashchange',route);
 const QT=Q.get('tab');if(QT&&TABS.includes(QT))setTab(QT);

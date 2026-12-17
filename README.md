@@ -8,9 +8,13 @@ The water also moves on the map. **Show the water moving** sets streaks running 
 
 The base map is leaf-off RIGIS imagery (March 2026) with July 2022 leaf-on. The 1939, 1951–52, 1962, 1972, 1981 and 1997 aerials, April 2020 and April 2011 infrared and lidar relief cover the farm and its surroundings.
 
+**In 3D:** the map's **3D** button, beside **Hide panel**, opens a PPLT AGIKS-psi lidar model of the farm looking at the spot in view: every 2022 lidar return around both fields, the 440 trees 5 m and taller as their own crowns, buildings as smoothed solids, canopy change since 2011, a street-level walk, and this map's flow paths laid on the ground. The model's **2D map** button comes back to the same spot. `3d/README.md` and `3d/METHODS.md` describe it.
+
 Produced by **PPLT AGIKS**, Pocasset Pokanoket Land Trust.
 
 **Live map:** https://ryanpocasset.github.io/OceanHourFarm/
+
+**3D model:** https://ryanpocasset.github.io/OceanHourFarm/3d/
 
 **This public build leaves out** owner names, cultural-resource and burial locations, field records and partnership details. Parcel lines come from the RIDEM tax-parcel layer and carry no owner data.
 
@@ -27,9 +31,10 @@ Produced by **PPLT AGIKS**, Pocasset Pokanoket Land Trust.
 | `detail/` | Sharper leaf-off imagery over the farm | 6 |
 | `hist/` | 1939, 1951–52, 1962, 1972, 1981 and 1997 aerials | 6 |
 | `lidar/` | Lidar relief, land cover, tree height, April 2020 and 2011 infrared, height above the nearest flow path, travel time to the shore, wetness index, the trace tool's 2 m flow-direction and 4 m time/height grids, and the 2 m water-speed grid for the moving water (PNG) | 11 |
+| `3d/` | The 3D lidar model (PPLT AGIKS-psi): its viewer and point-cloud tiles, the tree inventory and forest tables, GIS zips, methods and the working notebook; see `3d/README.md` | 234 |
 | `.nojekyll` | Tells GitHub Pages to serve files as-is | 1 |
 
-About 15 MB in total. The flow grids (about 2.2 MB) load only when someone traces or sets the water moving. Everything loads by relative path except Leaflet 1.9.4, which loads from cdnjs, and Google Fonts (the page falls back to system fonts without them). To bundle Leaflet instead, put `leaflet.js` in `lib/` and point the script tag at `lib/leaflet.js`.
+About 15 MB for the map and 41 MB for the 3D model. The flow grids (about 2.2 MB) load only when someone traces or sets the water moving, and the 3D model loads its full-density tiles only where someone zooms in. Everything loads by relative path except Leaflet 1.9.4, which loads from cdnjs, the 3D model's three.js r128 (cdnjs) and its OrbitControls (jsDelivr), and Google Fonts (the pages fall back to system fonts without them). To bundle Leaflet instead, put `leaflet.js` in `lib/` and point the script tag at `lib/leaflet.js`.
 
 ## Put it on GitHub Pages
 
@@ -40,7 +45,7 @@ About 15 MB in total. The flow grids (about 2.2 MB) load only when someone trace
 3. If Pages isn't on yet: Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`.
 4. Open `https://<user>.github.io/<repo>/` (root) or `https://<user>.github.io/<repo>/<folder>/` (subfolder). The first deploy can take a few minutes.
 
-**In the browser:** GitHub's uploader takes up to 100 files per commit, and this map is about 50 files, so one commit is enough. On the new repo's page choose **Add file → Upload files**, then drag in `index.html`, `data.js`, `README.md`, `LICENSE` and the five folders (`lib`, `base`, `detail`, `hist`, `lidar`) so their folder names are kept.
+**In the browser:** GitHub's uploader takes up to 100 files per commit, and this map is about 50 files, so one commit is enough. On the new repo's page choose **Add file → Upload files**, then drag in `index.html`, `data.js`, `README.md`, `LICENSE` and the five folders (`lib`, `base`, `detail`, `hist`, `lidar`) so their folder names are kept. The `3d/` folder holds 234 files, so it takes three or more upload commits (its `data/ohf_tiles/` and `data/ohf_foliage/` folders alone hold 106 and 99); git is simpler for it.
 
 `.nojekyll` only matters if this folder is the root of the Pages site. It's a hidden file, so show hidden files to drag it in, or create an empty file with that name on GitHub.
 
@@ -63,8 +68,9 @@ About 15 MB in total. The flow grids (about 2.2 MB) load only when someone trace
 | `panel` | `0` closed, `1` open | Side panel state |
 | `trace` | `lat,lon` (for example `41.4693,-71.3415`) | Traces the water from that point, zooms to its path and sets the ground above it flowing in |
 | `animate` | `rain`, `flow` | `rain` runs rain on the farm with its storm clock; `flow` sets the water moving over the view |
+| `at` | `lat,lon,zoom` (for example `41.4688,-71.3342,18`) | Opens the map centred there at that zoom (13–20.5). The 3D model's **2D map** button uses it, and the 3D model takes the same parameter |
 
-Where a host passes only the part of a link after `#` (the claude.ai artifact viewer, for one), `#story-<key>`, `#place-<key>`, `#trace-<lat>,<lon>` and `#animate-rain` / `#animate-flow` do the same jobs.
+Where a host passes only the part of a link after `#` (the claude.ai artifact viewer, for one), `#story-<key>`, `#place-<key>`, `#trace-<lat>,<lon>`, `#animate-rain` / `#animate-flow` and `#at-<lat>,<lon>,<zoom>` do the same jobs.
 
 Visitors whose system asks for reduced motion get no moving water unless they press one of its buttons.
 
@@ -114,6 +120,8 @@ Examples, appended to your page URL:
 
 Land cover, wet ground, hollows, drainage and the flow figures are remote-sensing and model results, not field measurements. Treat peak flows and runoff volumes as planning-level estimates.
 
+The 3D model's trees, heights, buildings, 0.5 m land cover and canopy change have their own methods and checks in `3d/METHODS.md`. Its 0.5 m land cover uses summer NAIP greenness and counts trees from 5 m, so its areas differ a little from this map's (83% of the farm agrees on six common classes).
+
 ## Sources and credits
 
 - Base imagery: RIGIS orthophotography, March 2026 (leaf-off) and July 2022 (leaf-on); April 2020 and April 2011 four-band.
@@ -123,6 +131,7 @@ Land cover, wet ground, hollows, drainage and the flow figures are remote-sensin
 - Water flow: NOAA Atlas 14, Volume 10, Version 3 precipitation frequency estimates (PFDS, partial-duration series at 41.468 N, 71.336 W); NRCS TR-55, Urban Hydrology for Small Watersheds (1986); USGS Watershed Boundary Dataset (HUC 8, 10, 12); RIDEM shellfish growing-area classification (2024) and CRMC water use categories, via RIGIS; RIDEM rivers and streams 1:24,000 with water quality assessment fields and RIGIS streams 1:5,000; RIGIS land use and land cover (2020); Barnes, Lehman and Mulla (2014), Computers & Geosciences 62: 128–135.
 - Water and land: RIGIS ponds; RIDEM wetlands; USFWS National Wetlands Inventory (2014); NRCS SSURGO soils; RIGIS bedrock and glacial geology; USGS Watershed Boundary Dataset; FEMA flood hazard areas (2022); RI Statewide Planning roads exposed to sea-level rise (2100); RIDEM Natural Heritage Areas (January 2026); RIGIS conservation lands (2026); RIDEM tax parcels; RIGIS historic districts, stone walls, E-911 roads (2026) and building footprints (2022).
 - History: RI Secretary of State, deed for Aquidneck (State Archives); Pokanoket Tribe, "Aquidneck Island, Ousamequin, and the Problem of Indigenous Borderlands"; Britannica, History of Rhode Island; SAH Archipedia (Hammersmith Farm); Ocean Drive Historic District National Register nomination (City of Newport); The Cultural Landscape Foundation (SVF Foundation; Beacon Hill House); Swissinfo, "The remarkable tale of a Swiss village in Rhode Island"; Jamestown Historical Society; Tufts Now (2012) and Tufts Cummings School; SVF Foundation and Aquidneck Land Trust announcement (2 December 2021); Aquidneck Land Trust property map (2023); Ocean Hour Farm; What'sUpNewp (June 2025); USGS Geolex; Wikipedia (Aquidneck Island, Arthur Curtiss James, SVF Foundation, Ocean Drive Historic District, Brenton Point State Park).
+- 3D model: USGS 3DEP lidar (Rhode Island statewide, March 2022, and the 2011 USGS Rhode Island survey); USDA NAIP 2012–2025 via Microsoft Planetary Computer; RIGIS spring 2022 3-inch leaf-off photo (URI EDC image service); three.js r128, MIT license.
 - Leaflet 1.9.4, BSD-2-Clause (`lib/LEAFLET-LICENSE.txt`).
 
 Data layers keep their providers' terms.
